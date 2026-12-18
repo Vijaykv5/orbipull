@@ -1,3 +1,4 @@
+import { WalletBalances } from '@/components/wallet-balances';
 import { AppText as Text } from '@/components/app-text';
 import { router } from 'expo-router';
 import { Image, Pressable, ScrollView, StyleSheet } from 'react-native';
@@ -6,16 +7,21 @@ import { useGame } from '@/components/game';
 import { fontFamilies, lotteryTheme } from '@/theme';
 
 export default function Profile() {
-  const { wallet, tickets, muted, toggleMusic } = useGame();
+  const { wallet, total, muted, toggleMusic } = useGame();
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: lotteryTheme.screen }}>
       <ScrollView contentContainerStyle={styles.panel}>
         <Text style={styles.title}>My Profile</Text>
         <Image source={require('../../assets/images/seeker-avatar-v2.png')} style={styles.avatar} />
-        <Text style={styles.title}>{wallet.address ? wallet.balance || 'Loading…' : 'Guest'}</Text>
+        {wallet.address ? <WalletBalances /> : <Text style={styles.title}>Guest</Text>}
         <Text selectable style={styles.detail}>
-          {wallet.address || 'Connect your Solana wallet to view your SOL balance.'}
+          {wallet.address || 'Connect your wallet to view mainnet USDC and SKR.'}
         </Text>
+        {!!wallet.address && (
+          <Pressable accessibilityRole="button" onPress={wallet.refresh}>
+            <Text style={styles.detail}>Refresh balances</Text>
+          </Pressable>
+        )}
         {!!wallet.error && <Text style={styles.detail}>{wallet.error}</Text>}
         <Pressable
           disabled={wallet.connecting}
@@ -31,7 +37,7 @@ export default function Profile() {
           </Text>
         </Pressable>
         <Pressable style={styles.action} onPress={() => router.navigate('/tickets')}>
-          <Text style={styles.label}>My Tickets · {tickets.length}</Text>
+          <Text style={styles.label}>My Tickets · {total}</Text>
         </Pressable>
         <Pressable style={styles.action} onPress={toggleMusic}>
           <Text style={styles.label}>{muted ? 'Unmute music' : 'Mute music'}</Text>

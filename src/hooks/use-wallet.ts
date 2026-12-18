@@ -1,45 +1,86 @@
+import { ApiError, authenticate, challenge, request, verify } from '@/utils/game-api';
+import { readBalance, type Token } from '@/utils/token-balances';
 import bs58 from 'bs58';
 import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, TurboModuleRegistry } from 'react-native';
 import nacl from 'tweetnacl';
 
 type Provider = {
   connect(): Promise<{ publicKey: { toString(): string } }>;
+  signMessage(message: Uint8Array): Promise<{ signature: Uint8Array }>;
   disconnect(): Promise<void>;
+  on?(event: string, callback: () => void): void;
+  off?(event: string, callback: () => void): void;
 };
 function browserWallet() {
   return (window as Window & { phantom?: { solana?: Provider } }).phantom?.solana;
 }
 
 export function useWallet() {
-  const [address, setAddress] = useState('');
-  const [balance, setBalance] = useState('');
+  const [session, setSession] = useState<{ address: string; token: string } | null>(null);
+  const address = session?.address ?? '';
+  const token = session?.token ?? '';
+  useEffect(
+    () => () => {
+      if (token) void request('/session', token, undefined, 'DELETE').catch(() => {});
+    },
+    [token],
+  );
+  const [balances, setBalances] = useState<Partial<Record<Token, string>>>({});
+  const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   const [connecting, setConnecting] = useState(false);
-  const pending = useRef<Uint8Array | null>(null);
+  const pending = useRef<{
+    key: Uint8Array;
+    login?: { address: string; nonce: string; peer: Uint8Array };
+  } | null>(null);
 
   useEffect(() => {
-    const listener = Linking.addEventListener('url', ({ url }) => {
+    const listener = Linking.addEventListener('url', async ({ url }) => {
       if (!pending.current || !url.startsWith('seekerlottery://?')) return;
-      const key = pending.current;
+      const { key, login } = pending.current;
       pending.current = null;
       try {
         const params = new URL(url).searchParams;
         const read = (name: string) => bs58.decode(params.get(name) ?? '');
-        const data = nacl.box.open(
-          read('data'),
-          read('nonce'),
-          read('phantom_encryption_public_key'),
-          key,
-        );
+        const peer = login?.peer ?? read('phantom_encryption_public_key');
+        const data = nacl.box.open(read('data'), read('nonce'), peer, key);
         if (!data) throw new Error();
-        const account = JSON.parse(new TextDecoder().decode(data)).public_key;
-        if (bs58.decode(account).length !== 32) throw new Error();
-        setAddress(account);
-      } catch {
-        setError('Wallet connection cancelled or invalid. Try again.');
+        const result = JSON.parse(new TextDecoder().decode(data));
+        if (login) {
+          setSession(await verify(login.address, login.nonce, result.signature));
+          return;
+        }
+        const account = result.public_key;
+        if (bs58.decode(account).length !== 32 || !result.session) throw new Error();
+        const { nonce, message } = await challenge(account);
+        const iv = Crypto.getRandomBytes(24);
+        const payload = new TextEncoder().encode(
+          JSON.stringify({
+            message: bs58.encode(message),
+            session: result.session,
+            display: 'utf8',
+          }),
+        );
+        pending.current = { key, login: { address: account, nonce, peer } };
+        const query = new URLSearchParams({
+          dapp_encryption_public_key: bs58.encode(nacl.box.keyPair.fromSecretKey(key).publicKey),
+          nonce: bs58.encode(iv),
+          payload: bs58.encode(nacl.box(payload, iv, peer, key)),
+          redirect_link: 'seekerlottery://',
+        });
+        await Linking.openURL('https://phantom.app/ul/v1/signMessage?' + query.toString());
+      } catch (cause) {
+        pending.current = null;
+        setError(
+          cause instanceof ApiError
+            ? cause.message
+            : 'Wallet sign-in cancelled or invalid. Try again.',
+        );
+      } finally {
+        if (!pending.current) setConnecting(false);
       }
     });
     return () => listener.remove();
@@ -47,32 +88,43 @@ export function useWallet() {
 
   useEffect(() => {
     if (!address) return;
-    const controller = new AbortController();
-    async function refresh() {
-      try {
-        const response = await fetch('https://api.mainnet-beta.solana.com', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: controller.signal,
-          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getBalance', params: [address] }),
-        });
-        const amount = (await response.json()).result?.value;
-        if (typeof amount !== 'number') throw new Error();
-        if (!controller.signal.aborted)
-          setBalance((amount / 1e9).toLocaleString('en-US', { maximumFractionDigits: 9 }) + ' SOL');
-      } catch {
-        if (!controller.signal.aborted) setBalance('Unavailable');
+    let current: AbortController | undefined;
+    function refresh() {
+      current?.abort();
+      const controller = new AbortController();
+      current = controller;
+      for (const token of ['usdc', 'skr'] as const) {
+        const timeout = setTimeout(() => {
+          if (!controller.signal.aborted)
+            setBalances((old) => ({ ...old, [token]: 'Unavailable' }));
+        }, 15000);
+        readBalance(address, token, controller.signal)
+          .catch(() => 'Unavailable')
+          .then((value) => {
+            clearTimeout(timeout);
+            if (!controller.signal.aborted) setBalances((old) => ({ ...old, [token]: value }));
+          });
       }
     }
-    void refresh();
+    refresh();
     const listener = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void refresh();
+      if (state === 'active') refresh();
     });
+    const provider = Platform.OS === 'web' ? browserWallet() : undefined;
+    function clearSession() {
+      current?.abort();
+      setSession(null);
+      setBalances({});
+    }
+    provider?.on?.('disconnect', clearSession);
+    provider?.on?.('accountChanged', clearSession);
     return () => {
-      controller.abort();
+      current?.abort();
       listener.remove();
+      provider?.off?.('disconnect', clearSession);
+      provider?.off?.('accountChanged', clearSession);
     };
-  }, [address]);
+  }, [address, revision]);
 
   async function connect() {
     if (connecting || address) return;
@@ -84,32 +136,44 @@ export function useWallet() {
           return setError('Open the Seeker development build to connect your wallet.');
         }
         const { transact } = await import('@solana-mobile/mobile-wallet-adapter-protocol');
-        const { base64ToUint8Array } =
+        const { base64ToUint8Array, base64FromUint8Array } =
           await import('@solana-mobile/mobile-wallet-adapter-protocol/encoding');
         const account = await transact(async (wallet) => {
           const result = await wallet.authorize({
             chain: 'solana:mainnet',
             identity: { name: 'Seeker Lottery' },
           });
-          return result.accounts[0]?.address;
+          const selected = result.accounts[0]?.address;
+          if (!selected) throw new Error();
+          const address = bs58.encode(base64ToUint8Array(selected));
+          return authenticate(address, async (message) => {
+            const signed = await wallet.signMessages({
+              addresses: [selected],
+              payloads: [base64FromUint8Array(message)],
+            });
+            return base64ToUint8Array(signed.signed_payloads[0]).slice(-64);
+          });
         });
-        if (!account) throw new Error();
-        const bytes = base64ToUint8Array(account);
-        if (bytes.length !== 32) throw new Error();
-        setAddress(bs58.encode(bytes));
+        setSession(account);
         return;
       }
       if (Platform.OS === 'web') {
         const wallet = browserWallet();
         if (!wallet) return setError('Install Phantom or open this page in the Phantom browser.');
-        setAddress((await wallet.connect()).publicKey.toString());
+        const account = (await wallet.connect()).publicKey.toString();
+        setSession(
+          await authenticate(
+            account,
+            async (message) => (await wallet.signMessage(message)).signature,
+          ),
+        );
         return;
       }
       if (!Linking.createURL('').startsWith('seekerlottery:')) {
         return setError('Open a development build with Phantom installed to connect.');
       }
       const keys = nacl.box.keyPair.fromSecretKey(Crypto.getRandomBytes(32));
-      pending.current = keys.secretKey;
+      pending.current = { key: keys.secretKey };
       const query = new URLSearchParams({
         app_url: 'seekerlottery://',
         redirect_link: 'seekerlottery://',
@@ -120,7 +184,8 @@ export function useWallet() {
     } catch (cause) {
       pending.current = null;
       const code = (cause as { code?: string })?.code;
-      if (code === 'ERROR_WALLET_NOT_FOUND') {
+      if (cause instanceof ApiError) setError(cause.message);
+      else if (code === 'ERROR_WALLET_NOT_FOUND') {
         setError('Set up Seed Vault Wallet or another compatible wallet on your device.');
       } else if (code === 'ERROR_SESSION_TIMEOUT') {
         setError('Wallet timed out. Tap Connect wallet to retry.');
@@ -128,7 +193,7 @@ export function useWallet() {
         setError('Wallet connection did not finish. Tap to retry.');
       }
     } finally {
-      setConnecting(false);
+      if (!pending.current) setConnecting(false);
     }
   }
 
@@ -138,9 +203,18 @@ export function useWallet() {
       void browserWallet()
         ?.disconnect()
         .catch(() => {});
-    setAddress('');
-    setBalance('');
+    setSession(null);
+    setBalances({});
     setError('');
   }
-  return { address, balance, error, connecting, connect, disconnect };
+  function refresh() {
+    setBalances({});
+    setRevision((value) => value + 1);
+  }
+  const expire = useCallback((expired: string) => {
+    setSession((old) => (old?.token === expired ? null : old));
+    setError('Session expired. Reconnect your wallet.');
+    setBalances({});
+  }, []);
+  return { expire, token, address, balances, error, connecting, connect, disconnect, refresh };
 }

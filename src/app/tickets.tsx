@@ -10,24 +10,40 @@ import { TicketIcon } from '@/components/hicon-nav-icons';
 import { fontFamilies, lotteryTheme } from '@/theme';
 
 export default function Tickets() {
-  const { tickets, storageError } = useGame();
+  const { wallet } = useGame();
+  return <WalletTickets key={wallet.address} />;
+}
+function WalletTickets() {
+  const { tickets, total, storageError, loading, refreshHistory, wallet } = useGame();
   const [page, setPage] = useState(0);
   const ticket = tickets[page];
-  const number = ticket?.date.toString().slice(-8);
+  const number = ticket?.number ?? '';
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: lotteryTheme.screen }}>
       <ScrollView contentContainerStyle={styles.panel}>
         <Text style={styles.title}>My Tickets</Text>
         {storageError && (
-          <Text style={{ color: '#bbe4ff' }}>
-            Ticket storage unavailable. New rolls are temporary.
-          </Text>
+          <Pressable onPress={() => void refreshHistory()}>
+            <Text style={{ color: '#bbe4ff' }}>{storageError}</Text>
+          </Pressable>
         )}
         {!ticket ? (
           <View style={styles.empty}>
             <TicketIcon size={52} color={lotteryTheme.button} />
-            <Text style={styles.title}>No tickets yet</Text>
-            <Text style={{ color: 'white' }}>Roll a pack to collect your first ticket.</Text>
+            <Text style={styles.title}>
+              {loading
+                ? 'Loading tickets…'
+                : !wallet.address
+                  ? 'Connect your wallet'
+                  : storageError
+                    ? 'History unavailable'
+                    : 'No tickets yet'}
+            </Text>
+            <Text style={{ color: 'white' }}>
+              {wallet.address
+                ? 'Roll a pack to collect your first ticket.'
+                : 'Sign in to see your saved draws.'}
+            </Text>
             <Pressable style={styles.pager} onPress={() => router.navigate('/')}>
               <Text style={styles.value}>Go to machine</Text>
             </Pressable>
@@ -42,7 +58,7 @@ export default function Tickets() {
             >
               <View>
                 <Text style={{ color: '#deefff' }}>Seeker Gacha</Text>
-                <Text style={styles.title}>{ticket.color} capsule</Text>
+                <Text style={styles.title}>{ticket.prize ?? ticket.color + ' capsule'}</Text>
               </View>
               <Image
                 source={require('../../assets/images/gacha.png')}
@@ -67,7 +83,7 @@ export default function Tickets() {
                 </View>
                 <View>
                   <Text style={styles.hint}>Roll</Text>
-                  <Text style={styles.value}>#{tickets.length - page}</Text>
+                  <Text style={styles.value}>#{ticket.roll}</Text>
                 </View>
               </View>
               <View style={styles.tear}>
@@ -94,7 +110,7 @@ export default function Tickets() {
                 </Svg>
               </View>
               <Text style={[styles.hint, { textAlign: 'center', marginVertical: 22 }]}>
-                Saved on this device
+                Saved to your wallet history
               </Text>
             </View>
             <View style={styles.pager}>
@@ -107,17 +123,18 @@ export default function Tickets() {
                 <Text style={{ fontSize: 24, opacity: page ? 1 : 0.3 }}>‹</Text>
               </Pressable>
               <Text style={styles.value}>
-                {page + 1} / {tickets.length}
+                {page + 1} / {total}
               </Text>
               <Pressable
                 accessibilityLabel="Older ticket"
-                disabled={page + 1 === tickets.length}
-                onPress={() => setPage(page + 1)}
+                disabled={ticket.roll === 1 || loading}
+                onPress={async () => {
+                  if (page + 1 === tickets.length && !(await refreshHistory(ticket.roll))) return;
+                  setPage(page + 1);
+                }}
                 style={styles.arrow}
               >
-                <Text style={{ fontSize: 24, opacity: page + 1 < tickets.length ? 1 : 0.3 }}>
-                  ›
-                </Text>
+                <Text style={{ fontSize: 24, opacity: ticket.roll > 1 ? 1 : 0.3 }}>›</Text>
               </Pressable>
             </View>
           </>

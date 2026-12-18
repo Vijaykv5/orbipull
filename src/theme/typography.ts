@@ -1,7 +1,7 @@
-import { Platform, type TextStyle } from 'react-native';
+import type { TextStyle } from 'react-native';
+import { fontFaces } from './fonts';
 
-const monument = Platform.OS === 'web' ? '"Monument Extended", sans-serif' : 'Monument Extended';
-export const fontFamilies = { display: monument, body: monument } as const;
+export const fontFamilies = { display: fontFaces.bold, body: fontFaces.regular } as const;
 
 export const typography = {
   display: {

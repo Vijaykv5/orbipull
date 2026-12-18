@@ -1,163 +1,208 @@
-import { AppText as Text } from '@/components/app-text';
-import { StatusBar } from 'expo-status-bar';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
+import { AppText as Text } from '@/components/app-text';
+import { GoldenTicket, useDraw } from '@/components/draw-banner';
+import { GameHeader } from '@/components/game-header';
+import { useGame } from '@/components/game';
+import { lotteryTheme, fontFamilies } from '@/theme';
 
-import { TicketIcon } from '@/components/hicon-nav-icons';
-import { fontFamilies, lotteryTheme } from '@/theme';
-import { formatWholeTokenAmount } from '@/utils/format-token-amount';
-
-const ENTRY_PRICE = formatWholeTokenAmount(100);
-
-export default function PlayScreen() {
+export default function DrawScreen() {
+  const { entries, total, winner, storageError, refreshHistory, wallet } = useGame();
+  const { timer, round } = useDraw();
   return (
-    <View style={styles.screen}>
-      <StatusBar style="light" />
-      <SafeAreaView edges={['top', 'bottom']} style={styles.safeArea}>
-        <View style={styles.panel}>
-          <View style={styles.ticketIcon}>
-            <TicketIcon color={lotteryTheme.button} size={42} />
+    <LinearGradient
+      colors={['#0a2042', '#050f24', '#0a1f48', lotteryTheme.screen]}
+      locations={[0, 0.34, 0.75, 1]}
+      style={styles.background}
+    >
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
+        <GameHeader />
+        <ScrollView contentContainerStyle={styles.content}>
+          <View style={styles.heading}>
+            <Text style={styles.kicker}>ORBIPULL LOTTERY</Text>
+            <Text style={styles.title}>Random draw</Text>
+            <Text style={styles.description}>Your tickets enter a new draw every 48 hours.</Text>
           </View>
-
-          <Text style={styles.title}>Your Seeker{`\n`}ticket</Text>
-          <Text style={styles.description}>
-            This is the dummy entry screen. On-chain purchasing comes next.
-          </Text>
-
-          <View style={styles.priceCard}>
-            <Text style={styles.priceLabel}>Entry price</Text>
-            <View
-              accessible
-              accessibilityLabel={ENTRY_PRICE.accessibilityLabel}
-              style={styles.priceRow}>
-              <Text style={styles.price}>{ENTRY_PRICE.display}</Text>
-              <Text style={styles.symbol}>SKR</Text>
+          <View style={styles.drawArea}>
+            <Svg
+              width="100%"
+              height="100%"
+              viewBox="0 0 320 320"
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+            >
+              <Defs>
+                <RadialGradient id="glow">
+                  <Stop offset="0" stopColor="#337bff" stopOpacity=".65" />
+                  <Stop offset="1" stopColor="#0b2a63" stopOpacity="0" />
+                </RadialGradient>
+              </Defs>
+              <Circle cx="160" cy="160" r="155" fill="url(#glow)" />
+              <Circle
+                cx="160"
+                cy="160"
+                r="118"
+                fill="none"
+                stroke="#79c9ff"
+                strokeOpacity=".35"
+                strokeWidth="2"
+                strokeDasharray="6 9"
+              />
+              <Circle cx="160" cy="160" r="102" fill="#0b2c68" stroke="#68b7ff" strokeWidth="3" />
+              <Circle
+                cx="160"
+                cy="160"
+                r="88"
+                fill="#12489c"
+                stroke="#6fd9ff"
+                strokeOpacity=".5"
+                strokeWidth="1"
+              />
+            </Svg>
+            <View style={styles.ticket}>
+              <GoldenTicket size={176} />
+            </View>
+            <View style={[styles.spark, styles.sparkTop]}>
+              <Text style={styles.star}>✦</Text>
+            </View>
+            <View style={[styles.spark, styles.sparkBottom]}>
+              <Text style={styles.star}>✦</Text>
             </View>
           </View>
-
-          <Pressable
-            accessibilityLabel="Go back home"
-            accessibilityRole="button"
-            android_ripple={{ color: lotteryTheme.buttonRipple, foreground: true }}
-            onPress={() => router.back()}
-            style={({ pressed }) => [styles.backButton, pressed && styles.backButtonPressed]}>
-            <Text style={styles.backButtonText}>Back Home</Text>
-          </Pressable>
-
-          <View pointerEvents="none" style={styles.homeIndicator} />
-        </View>
+          <View style={styles.countdown}>
+            <Text style={styles.countdownLabel}>ROUND {round + 1} DRAWS IN</Text>
+            <Text style={styles.time}>{timer}</Text>
+            <Text style={styles.entries}>
+              {entries} {entries === 1 ? 'ticket' : 'tickets'} in this round
+            </Text>
+          </View>
+          {round > 0 && winner !== undefined && (
+            <Text style={styles.result}>
+              {winner ? 'Last winning ticket #' + winner : 'No entries in the last round'}
+            </Text>
+          )}
+          {!!storageError && (
+            <Pressable onPress={() => void refreshHistory()}>
+              <Text style={styles.error}>{storageError}</Text>
+            </Pressable>
+          )}
+          <View style={styles.actions}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.navigate('/tickets')}
+              style={styles.secondary}
+            >
+              <Text style={styles.secondaryText}>My tickets · {total}</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.navigate('/')}
+              style={styles.primary}
+            >
+              <LinearGradient
+                colors={['#6cd7ff', '#187afa', '#0c49c0']}
+                style={StyleSheet.absoluteFill}
+              />
+              <Text style={styles.primaryText}>
+                {wallet.address ? 'Roll a pack' : 'Connect to roll'}
+              </Text>
+            </Pressable>
+          </View>
+        </ScrollView>
       </SafeAreaView>
-    </View>
+    </LinearGradient>
   );
 }
-
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: lotteryTheme.screen,
-  },
-  safeArea: {
-    flex: 1,
-    backgroundColor: lotteryTheme.screen,
-  },
-  panel: {
-    flex: 1,
-    overflow: 'hidden',
-    backgroundColor: lotteryTheme.screen,
+  background: { flex: 1 },
+  screen: { flex: 1, width: '100%', maxWidth: 540, alignSelf: 'center' },
+  content: {
+    flexGrow: 1,
     alignItems: 'center',
-    paddingHorizontal: 28,
-    paddingTop: 86,
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 20,
+    gap: 12,
   },
-  ticketIcon: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: lotteryTheme.raisedSurface,
+  heading: { alignItems: 'center', gap: 5 },
+  kicker: {
+    fontFamily: fontFamilies.display,
+    fontSize: 10,
+    letterSpacing: 2,
+    color: '#86d7ff',
+    fontWeight: '800',
+  },
+  title: { fontFamily: fontFamilies.display, fontSize: 23, fontWeight: '900', color: '#f7fbff' },
+  description: { fontSize: 12, color: '#bcdcff', textAlign: 'center' },
+  drawArea: {
+    width: '100%',
+    height: 260,
+    maxWidth: 320,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: {
-    marginTop: 28,
-    color: lotteryTheme.cardText,
+  ticket: {
+    transform: [{ rotate: '-8deg' }],
+    shadowColor: '#ffd561',
+    shadowOpacity: 0.75,
+    shadowRadius: 25,
+    elevation: 12,
+  },
+  spark: { position: 'absolute' },
+  sparkTop: { top: 30, right: 45 },
+  sparkBottom: { bottom: 28, left: 35 },
+  star: { fontSize: 24, color: '#fff2ae' },
+  countdown: { alignItems: 'center', gap: 4 },
+  countdownLabel: {
     fontFamily: fontFamilies.display,
-    fontSize: 30,
-    fontWeight: '700',
-    lineHeight: 32,
-    letterSpacing: -0.7,
-    textAlign: 'center',
+    color: '#ffe18a',
+    fontSize: 10,
+    letterSpacing: 1.2,
+    fontWeight: '900',
   },
-  description: {
-    maxWidth: 260,
-    marginTop: 16,
-    color: lotteryTheme.cardMuted,
-    fontFamily: fontFamilies.body,
-    fontSize: 15,
-    lineHeight: 22,
-    textAlign: 'center',
-  },
-  priceCard: {
-    width: '100%',
-    marginTop: 38,
-    borderRadius: 24,
-    backgroundColor: lotteryTheme.raisedSurface,
-    paddingHorizontal: 22,
-    paddingVertical: 20,
-  },
-  priceLabel: {
-    color: lotteryTheme.cardMuted,
-    fontFamily: fontFamilies.body,
-    fontSize: 14,
-    lineHeight: 18,
-  },
-  priceRow: {
-    marginTop: 4,
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 6,
-  },
-  price: {
-    color: lotteryTheme.cardText,
+  time: {
     fontFamily: fontFamilies.display,
-    fontSize: 32,
-    fontWeight: '700',
-    lineHeight: 38,
+    fontSize: 28,
+    color: '#fff3bd',
+    fontWeight: '900',
     fontVariant: ['tabular-nums'],
   },
-  symbol: {
-    color: lotteryTheme.button,
-    fontFamily: fontFamilies.body,
-    fontSize: 13,
-    fontWeight: '700',
-    lineHeight: 18,
+  entries: { fontFamily: fontFamilies.body, color: '#d4e9ff', fontSize: 13 },
+  result: { fontFamily: fontFamilies.body, color: '#ffe18a', fontSize: 12, textAlign: 'center' },
+  error: { color: '#bcdcff', fontSize: 12, textAlign: 'center' },
+  actions: { width: '100%', flexDirection: 'row', gap: 10 },
+  secondary: {
+    flex: 1,
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: '#80c6ff88',
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#ffffff13',
   },
-  backButton: {
-    width: '100%',
-    minHeight: 52,
-    marginTop: 24,
+  primary: {
+    flex: 1,
+    minHeight: 48,
+    borderRadius: 18,
     overflow: 'hidden',
-    borderRadius: 16,
-    backgroundColor: lotteryTheme.button,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backButtonPressed: {
-    opacity: 0.86,
-    transform: [{ scale: 0.98 }],
-  },
-  backButtonText: {
-    color: lotteryTheme.buttonText,
+  secondaryText: {
     fontFamily: fontFamilies.display,
-    fontSize: 16,
-    fontWeight: '700',
-    lineHeight: 21,
+    color: '#e8f5ff',
+    fontSize: 11,
+    fontWeight: '800',
   },
-  homeIndicator: {
-    position: 'absolute',
-    bottom: 9,
-    width: 95,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: lotteryTheme.cardText,
+  primaryText: {
+    fontFamily: fontFamilies.display,
+    color: 'white',
+    fontSize: 11,
+    fontWeight: '900',
   },
 });

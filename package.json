@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo-google-fonts/unbounded": "^0.4.1",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@solana-mobile/mobile-wallet-adapter-protocol": "^3.0.3",
     "bs58": "^6.0.0",
@@ -12,6 +13,7 @@
     "expo-crypto": "~58.0.9",
     "expo-dev-client": "~58.0.23",
     "expo-font": "~58.0.12",
+    "expo-gl": "~58.0.4",
     "expo-haptics": "~58.0.8",
     "expo-linear-gradient": "~58.0.4",
     "expo-linking": "~58.0.17",
@@ -28,14 +30,20 @@
     "tweetnacl": "^1.0.3"
   },
   "devDependencies": {
+    "@types/bun": "^1.4.5",
     "@types/react": "~19.3.0",
     "eslint": "^9.18.0",
     "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "start": "expo start --go",
+    "db:migrate": "bun --cwd server migrate.ts",
+    "api": "bun --cwd server index.ts",
+    "test:api": "bun test server/api.test.ts",
+    "start": "expo start",
+    "preview": "expo start --go",
     "start:dev": "expo start --dev-client",
+    "start:seeker": "adb reverse tcp:3000 tcp:3000 && expo start --dev-client",
     "android": "expo run:android",
     "ios": "expo start --ios",
     "web": "expo start --web",
