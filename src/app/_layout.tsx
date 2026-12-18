@@ -1,18 +1,25 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { useFonts } from 'expo-font';
+import { monumentFonts } from '@/theme/fonts';
+import { Tabs } from 'expo-router';
+import { BottomNavigation } from '@/components/bottom-navigation';
+import { GameProvider } from '@/components/game';
+import * as SystemUI from 'expo-system-ui';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { colors } from '@/theme';
 
-SplashScreen.preventAutoHideAsync();
+void SystemUI.setBackgroundColorAsync(colors.brand.ink);
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
+  const [loaded, error] = useFonts(monumentFonts);
+  if (!loaded && !error && Object.keys(monumentFonts).length) return null;
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <GameProvider>
+      <Tabs screenOptions={{ headerShown: false }} tabBar={() => <BottomNavigation />}>
+        <Tabs.Screen name="index" />
+        <Tabs.Screen name="tickets" />
+        <Tabs.Screen name="profile" />
+        <Tabs.Screen name="play" options={{ href: null }} />
+      </Tabs>
+    </GameProvider>
   );
 }
