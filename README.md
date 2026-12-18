@@ -1,6 +1,15 @@
-# Seeker Lottery
+# Orbipull
 
-Expo and React Native gacha prototype with wallet-scoped Postgres tickets and read-only USDC and SKR balances.
+<img src="assets/images/orbipull.png" alt="Orbipull mascot" width="112" />
+
+Orbipull is an Expo and React Native gacha game for Solana Seeker. Players can connect a
+wallet, rotate the 3D machine, hold to roll a demo pack, and view draw history linked to
+their wallet. The app also shows mainnet USDC and SKR balances and a 48-hour lottery screen.
+
+The $1 roll label is a **demo price**. The app currently takes no USDC and pays no USDC.
+The live server selects one of three cosmetic prizes with equal probability. The tier
+odds and USDC return ranges shown on the home screen are clearly marked as planned.
+See [the distribution proposal](server/distribution.md) for the future paid model.
 
 ## Game server
 
@@ -55,7 +64,7 @@ The versioned SQL in `server/migrations` runs transactionally and records applie
 
 ## Development
 
-For an Expo Go preview, run `bun install` and `bun run preview`, then press `a`.
+For an Expo Go visual preview, run `bun install` and `bun run preview`, then press `a`.
 For Seeker wallet access, enable USB debugging, connect the phone and approve the computer. With
 the Android SDK and JDK installed, run:
 
@@ -68,8 +77,8 @@ Use the development build for Android wallet access. Expo Go does not include
 Solana Mobile Wallet Adapter. Tap **Connect wallet** and approve the account in
 Seed Vault Wallet or another MWA wallet. The app reads the mainnet USDC and SKR balances
 on connection and when returning to the foreground. Approve the sign-in message to access
-draws and history. The $1 label is a demo price. No payment or payout is implemented.
-Disconnect in Profile to end the session. After installing the build, use `bun run start:dev` for JavaScript changes.
+draws and history. Disconnect in Profile to end the session. After installing the build,
+use `bun run start:seeker` for JavaScript changes while connected by USB.
 
 Other useful commands:
 
@@ -86,6 +95,9 @@ Application routes live in `src/app`. Shared design tokens live in `src/theme`.
 
 The color, typography, and icon direction from the design reference are documented in
 `brand.md` and exposed through `src/theme`.
+
+The Orbipull mascot is in `assets/images/orbipull.png`. The home screen uses it with the
+Orbipull wordmark. The X banner is in `assets/images/orbipull-x-banner.png`.
 
 The app automatically loads licensed Monument Extended files from `assets/fonts`. See `assets/fonts/README.md` for names and weights.
 Hicon SVGs should be added individually to `assets/icons/hicon` as screens need them.
