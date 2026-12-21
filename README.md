@@ -11,6 +11,14 @@ The live server selects one of three cosmetic prizes with equal probability. The
 odds and USDC return ranges shown on the home screen are clearly marked as planned.
 See [the distribution proposal](server/distribution.md) for the future paid model.
 
+An [Anchor paid-roll program](program/README.md) is now in development. It uses MagicBlock
+VRF for paid rolls and a shared 48-hour lottery. A MagicBlock Ephemeral Rollup selects the
+winning entry, and the winner claims the prize on Solana. The program is deployed on devnet,
+initialized with a custom six-decimal test mint, and funded with 100 mock USDC in reserve.
+It remains paused; VRF settlement and lottery claims still need end-to-end verification.
+The button and API remain a free demo until a funded deployment and wallet transaction flow
+are verified end to end.
+
 ## Game server
 
 Use Bun 1.3 or later. Run `bun install` at the repository root. Copy `server/.env.example` to

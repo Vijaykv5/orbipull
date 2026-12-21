@@ -40,3 +40,7 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Solana build artifacts and local deployment keys
+/program/target/
+/program/keys/

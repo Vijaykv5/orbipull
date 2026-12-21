@@ -30,6 +30,7 @@
     "tweetnacl": "^1.0.3"
   },
   "devDependencies": {
+    "@solana/kit": "8.6.0",
     "@types/bun": "^1.4.5",
     "@types/react": "~19.3.0",
     "eslint": "^9.18.0",
@@ -37,6 +38,7 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
+    "devnet:init": "bun program/scripts/init-devnet.ts",
     "db:migrate": "bun --cwd server migrate.ts",
     "api": "bun --cwd server index.ts",
     "test:api": "bun test server/api.test.ts",
