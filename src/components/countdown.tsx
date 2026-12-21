@@ -1,14 +1,12 @@
 import { AppText as Text } from '@/components/app-text';
-import { useEffect, useMemo, useState } from 'react';
+import { useDraw } from './draw-banner';
 import { StyleSheet, View } from 'react-native';
 
 import { fontFamilies, lotteryTheme } from '@/theme';
 
-const ROUND_SECONDS = 24 * 60 * 60 + 4 * 60 + 54;
-
 type TimeUnitProps = {
   label: string;
-  value: number;
+  value: string;
 };
 
 function TimeUnit({ label, value }: TimeUnitProps) {
@@ -23,38 +21,23 @@ function TimeUnit({ label, value }: TimeUnitProps) {
 }
 
 export function Countdown() {
-  const [secondsRemaining, setSecondsRemaining] = useState(ROUND_SECONDS);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setSecondsRemaining((current) => (current <= 0 ? ROUND_SECONDS : current - 1));
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  const time = useMemo(() => {
-    const hours = Math.floor(secondsRemaining / 3600);
-    const minutes = Math.floor((secondsRemaining % 3600) / 60);
-    const seconds = secondsRemaining % 60;
-
-    return { hours, minutes, seconds };
-  }, [secondsRemaining]);
+  const { timer } = useDraw();
+  const [hours, minutes, seconds] = timer.split(':');
 
   return (
     <View
       accessible
-      accessibilityLabel={`${time.hours} hours, ${time.minutes} minutes, ${time.seconds} seconds remaining`}
+      accessibilityLabel={`Next draw in ${timer}`}
       style={styles.row}>
-      <TimeUnit label="Hour" value={time.hours} />
+      <TimeUnit label="Hour" value={hours} />
       <Text accessible={false} style={styles.separator}>
         :
       </Text>
-      <TimeUnit label="Min" value={time.minutes} />
+      <TimeUnit label="Min" value={minutes} />
       <Text accessible={false} style={styles.separator}>
         :
       </Text>
-      <TimeUnit label="Sec" value={time.seconds} />
+      <TimeUnit label="Sec" value={seconds} />
     </View>
   );
 }

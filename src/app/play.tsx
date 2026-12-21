@@ -10,7 +10,7 @@ import { useGame } from '@/components/game';
 import { lotteryTheme, fontFamilies } from '@/theme';
 
 export default function DrawScreen() {
-  const { entries, totalEntries, total, winner, storageError, refreshHistory, wallet } = useGame();
+  const { entries, totalEntries, total, winner, wallet } = useGame();
   const { timer, round } = useDraw();
   return (
     <LinearGradient
@@ -23,8 +23,8 @@ export default function DrawScreen() {
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.heading}>
             <Text style={styles.kicker}>ORBIPULL LOTTERY</Text>
-            <Text style={styles.title}>Random draw</Text>
-            <Text style={styles.description}>Your tickets enter a new draw every 48 hours.</Text>
+            <Text style={styles.title}>Next draw</Text>
+            <Text style={styles.description}>Every roll gives you a ticket for the next draw.</Text>
           </View>
           <View style={styles.drawArea}>
             <Svg
@@ -84,11 +84,6 @@ export default function DrawScreen() {
             <Text style={styles.result}>
               {winner ? 'Last winning ticket #' + winner : 'No entries in the last round'}
             </Text>
-          )}
-          {!!storageError && (
-            <Pressable onPress={() => void refreshHistory()}>
-              <Text style={styles.error}>{storageError}</Text>
-            </Pressable>
           )}
           <View style={styles.actions}>
             <Pressable
@@ -174,7 +169,6 @@ const styles = StyleSheet.create({
   },
   entries: { fontFamily: fontFamilies.body, color: '#d4e9ff', fontSize: 13 },
   result: { fontFamily: fontFamilies.body, color: '#ffe18a', fontSize: 12, textAlign: 'center' },
-  error: { color: '#bcdcff', fontSize: 12, textAlign: 'center' },
   actions: { width: '100%', flexDirection: 'row', gap: 10 },
   secondary: {
     flex: 1,

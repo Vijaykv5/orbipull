@@ -7,16 +7,17 @@ import {
   type PaidTicket, type PendingRoll,
 } from '@/utils/paid-game';
 import { solanaNetwork } from '@/utils/solana-network';
-import { executePaidRoll } from '@/utils/roll-flow';
+import { executePaidRoll, type RollStage } from '@/utils/roll-flow';
 import { plannedTiers } from '@/data/distribution';
 import type { Ticket } from '../../shared/game';
+import { isWalletCancellation } from '@/utils/wallet-errors';
 import { ticketNumber } from '@/utils/ticket-number';
 
 export type RollResult = { tier: number; returnLabel: string; ticket: string; signature: string; revealId?: number };
 export type PaidDisplayTicket = Ticket & { account: string; returnLabel: string; entry: string };
 type Wallet = { address: string; sendTransaction(payload: string): Promise<string>; canSignTransactions: boolean; refresh(): void };
 type Snapshot = { owner: string; tickets: PaidDisplayTicket[]; settled: PaidTicket[]; round: number; offset: number; entries: number; totalEntries: number; paused: boolean };
-const label = (baseUnits: string) => (Number(baseUnits) / 1_000_000).toFixed(2) + ' vUSDC';
+const label = (baseUnits: string) => (Number(baseUnits) / 1_000_000).toFixed(2) + ' USDC';
 const keyFor = (owner: string) => `orbipull-paid:${solanaNetwork.name}:${PAID_PROGRAM}:${owner}`;
 async function pendingFor(owner: string): Promise<PendingRoll | undefined> {
   const stored = await AsyncStorage.getItem(keyFor(owner));
@@ -35,7 +36,7 @@ export function usePaidDraws(wallet: Wallet) {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [pendingOwner, setPendingOwner] = useState('');
-  const [progress, setProgress] = useState<{ owner: string; text: string }>();
+  const [progress, setProgress] = useState<{ owner: string; text: string; phase: RollStage }>();
   const [result, setResult] = useState<{ owner: string; value: RollResult }>();
   const [initialRound] = useState(() => Math.floor(Date.now() / 172_800_000));
   const owner = useRef(address);
@@ -89,9 +90,9 @@ export function usePaidDraws(wallet: Wallet) {
   const record = useCallback(async (allowApproval = true): Promise<RollResult | undefined> => {
     if (!address || busy.current) return;
     busy.current = true;
-    const update = (text: string) => {
+    const update = (text: string, phase: RollStage) => {
       if (owner.current !== address) throw new Error('Wallet changed. Reconnect the original wallet to resume.');
-      setProgress({ owner: address, text });
+      setProgress({ owner: address, text, phase });
       stage.current = text;
     };
     try {
@@ -121,6 +122,10 @@ export function usePaidDraws(wallet: Wallet) {
       void refreshHistory();
       return value;
     } catch (cause) {
+      if (isWalletCancellation(cause)) {
+        if (owner.current === address) setError('');
+        return;
+      }
       const message = cause instanceof Error ? cause.message : 'Roll did not finish. Tap Resume roll to retry.';
       console.warn('Paid roll failed:', message);
       await AsyncStorage.setItem(keyFor(address) + ':error', JSON.stringify({ stage: stage.current, message })).catch(() => {});
@@ -166,6 +171,7 @@ export function usePaidDraws(wallet: Wallet) {
     totalEntries: current?.totalEntries ?? 0, winner: undefined as string | null | undefined,
     storageError: address ? error : '', loading: !!address && loading,
     rollStatus: progress?.owner === address ? progress.text : '',
+    rollMotion: progress?.owner === address ? progress.phase : undefined,
     hasPendingRoll: !!address && pendingOwner === address,
     rollDisabled: enabled ? (!wallet.canSignTransactions ? 'Use Android to roll' : !current ? 'Loading game…' : current.paused ? 'Game paused' : '') : 'Mainnet rolls unavailable',
   };

@@ -136,19 +136,19 @@ export async function paidHistory(player: string) {
 export async function preparePaidRoll(playerString: string, nonce: string) {
   const player = address(playerString);
   const config = await gameState();
-  if (config.paused) throw new Error('Devnet game is paused. No payment requested.');
+  if (config.paused) throw new Error('The game is paused. No payment requested.');
   const current = await chainRound();
   if (current.phase !== 0) throw new Error('Current lottery round is not open.');
   const ticket = await ticketAddress(player, nonce);
   if (await paidAccount(ticket)) throw new Error('This roll already exists. Resume it instead.');
   const [playerTokens] = await getProgramDerivedAddress({ programAddress: ATA, seeds: [enc.encode(player), enc.encode(TOKEN), enc.encode(MINT)] });
   const tokens = await paidAccount(playerTokens);
-  if (!tokens || tokens.owner !== TOKEN) throw new Error('Fund this wallet with devnet vUSDC first.');
+  if (!tokens || tokens.owner !== TOKEN) throw new Error('Fund this wallet with USDC first.');
   const tokenData = Uint8Array.from(fromBase64(tokens.data[0]));
   if (tokenData.length !== 165 || dec.decode(tokenData.slice(0, 32)) !== MINT || dec.decode(tokenData.slice(32, 64)) !== player || tokenData[108] !== 1) throw new Error('Invalid player token account.');
-  if (new DataView(tokenData.buffer).getBigUint64(64, true) < 1_000_000n) throw new Error('You need at least 1 vUSDC to roll.');
+  if (new DataView(tokenData.buffer).getBigUint64(64, true) < 1_000_000n) throw new Error('You need at least 1 USDC to roll.');
   if ((await paidRpc.getBalance(player, { commitment: 'confirmed' }).send()).value === 0n) {
-    throw new Error('Add devnet SOL to this wallet for network fees and ticket rent, then retry.');
+    throw new Error('Add SOL to this wallet for network fees and ticket rent, then retry.');
   }
   const [identity] = await getProgramDerivedAddress({ programAddress: PAID_PROGRAM, seeds: ['identity'] });
   const keys: Record<string, Address> = {
@@ -179,10 +179,10 @@ export async function preparePaidRoll(playerString: string, nonce: string) {
   if (simulation.value.err) {
     const details = JSON.stringify(simulation.value.err, (_, v) => typeof v === 'bigint' ? String(v) : v) + ' ' + (simulation.value.logs ?? []).join(' ');
     if (/insufficient.*(?:fund|lamport)|(?:fund|lamport).*insufficient|InsufficientFundsForRent|InsufficientFundsForFee|InvalidAccountForFee/i.test(details)) {
-      throw new Error('Add devnet SOL to this wallet for network fees and ticket rent, then retry.');
+      throw new Error('Add SOL to this wallet for network fees and ticket rent, then retry.');
     }
     console.warn('Devnet roll simulation failed:', details);
-    throw new Error('Roll could not be simulated. Check devnet SOL, reserve funding, and game availability.');
+    throw new Error('Roll could not be simulated. Check SOL, reserve funding, and game availability.');
   }
   return { nonce, ticket, round: current.id, wire, lastValidBlockHeight: String(latest.value.lastValidBlockHeight) };
 }

@@ -1,6 +1,7 @@
 import { ApiError, authenticate, challenge, request, verify } from '@/utils/game-api';
 import { readBalance, type Token } from '@/utils/token-balances';
 import { solanaNetwork } from '@/utils/solana-network';
+import { isWalletCancellation, walletConnectionError } from '@/utils/wallet-errors';
 import bs58 from 'bs58';
 import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
@@ -33,6 +34,7 @@ export function useWallet() {
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState('');
   const [connecting, setConnecting] = useState(false);
+  const connectingRef = useRef(false);
   const pending = useRef<{
     key: Uint8Array;
     login?: { address: string; nonce: string; peer: Uint8Array };
@@ -45,6 +47,11 @@ export function useWallet() {
       pending.current = null;
       try {
         const params = new URL(url).searchParams;
+        if (params.has('errorCode')) {
+          const failure = { code: Number(params.get('errorCode')), message: params.get('errorMessage') ?? '' };
+          if (isWalletCancellation(failure)) { setError(''); return; }
+          throw new Error(failure.message || 'Wallet authorization failed.');
+        }
         const read = (name: string) => bs58.decode(params.get(name) ?? '');
         const peer = login?.peer ?? read('phantom_encryption_public_key');
         const data = nacl.box.open(read('data'), read('nonce'), peer, key);
@@ -79,13 +86,14 @@ export function useWallet() {
         await Linking.openURL('https://phantom.app/ul/v1/signMessage?' + query.toString());
       } catch (cause) {
         pending.current = null;
+        if (isWalletCancellation(cause)) { setError(''); return; }
         setError(
           cause instanceof ApiError
             ? cause.message
             : 'Wallet sign-in cancelled or invalid. Try again.',
         );
       } finally {
-        if (!pending.current) setConnecting(false);
+        if (!pending.current) { connectingRef.current = false; setConnecting(false); }
       }
     });
     return () => listener.remove();
@@ -133,7 +141,8 @@ export function useWallet() {
   }, [address, revision]);
 
   async function connect() {
-    if (connecting || address) return;
+    if (connectingRef.current || connecting || address) return;
+    connectingRef.current = true;
     setConnecting(true);
     setError('');
     try {
@@ -147,7 +156,7 @@ export function useWallet() {
         const account = await transact(async (wallet) => {
           const result = await wallet.authorize({
             chain: solanaNetwork.chain,
-            identity: { name: 'Seeker Lottery' },
+            identity: { name: 'Orbipull' },
           });
           const selected = result.accounts[0]?.address;
           if (!selected) throw new Error();
@@ -194,17 +203,9 @@ export function useWallet() {
       await Linking.openURL('https://phantom.app/ul/v1/connect?' + query.toString());
     } catch (cause) {
       pending.current = null;
-      const code = (cause as { code?: string })?.code;
-      if (cause instanceof ApiError) setError(cause.message);
-      else if (code === 'ERROR_WALLET_NOT_FOUND') {
-        setError('Set up Seed Vault Wallet or another compatible wallet on your device.');
-      } else if (code === 'ERROR_SESSION_TIMEOUT') {
-        setError('Wallet timed out. Tap Connect wallet to retry.');
-      } else {
-        setError('Wallet connection did not finish. Tap to retry.');
-      }
+      setError(cause instanceof ApiError ? cause.message : walletConnectionError(cause));
     } finally {
-      if (!pending.current) setConnecting(false);
+      if (!pending.current) { connectingRef.current = false; setConnecting(false); }
     }
   }
 

@@ -6,12 +6,12 @@ export type Token = 'usdc' | 'skr';
 export function formatBalance(token: Token, units: bigint, network: SolanaNetwork = solanaNetwork) {
   const dollar = token === 'usdc';
   const testToken = dollar && network.name === 'devnet';
-  if (testToken && units > 0n && units < 10000n) return '<0.01 vUSDC';
+  if (testToken && units > 0n && units < 10000n) return '<0.01 USDC';
   if (units > 0n && units < 10000n) return dollar ? '<$0.01' : '<0.01 SKR';
   const cents = (units + 5000n) / 10000n;
   const whole = (cents / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   const fraction = (cents % 100n).toString().padStart(2, '0');
-  if (testToken) return whole + '.' + fraction + ' vUSDC';
+  if (testToken) return whole + '.' + fraction + ' USDC';
   return dollar
     ? '$' + whole + '.' + fraction
     : whole + (fraction === '00' ? '' : '.' + fraction) + ' SKR';

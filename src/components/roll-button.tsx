@@ -3,13 +3,23 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { Animated, AppState, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Rect } from 'react-native-svg';
+import Svg, { Path, Rect } from 'react-native-svg';
 import { AppText as Text } from './app-text';
+import { ReturnsInfo } from './returns-info';
 
 const Outline = Animated.createAnimatedComponent(Rect);
 const holdSeconds = 1.2;
 
 export function RollButton({ again, onRoll }: { again: boolean; onRoll: () => void }) {
+  return (
+    <View style={again ? { width: 76 } : { paddingTop: 29, width: '78%', maxWidth: 322 }}>
+      {!again && <ReturnsInfo />}
+      <RollButtonControl again={again} onRoll={onRoll} />
+    </View>
+  );
+}
+
+function RollButtonControl({ again, onRoll }: { again: boolean; onRoll: () => void }) {
   const { wallet, hasPendingRoll, rollDisabled } = useGame();
   const [fill] = useState(() => new Animated.Value(0));
   const [width, setWidth] = useState(0);
@@ -55,7 +65,7 @@ export function RollButton({ again, onRoll }: { again: boolean; onRoll: () => vo
         accessibilityRole="button"
         disabled={wallet.connecting}
         onPress={wallet.connect}
-        style={[styles.border, { width: '78%', maxWidth: 322 }]}
+        style={[styles.border, { width: '100%' }]}
       >
         <LinearGradient colors={['#7bdfff', '#208bff', '#125ef4', '#103fbb']} style={styles.face}>
           <View style={styles.glint} />
@@ -70,8 +80,8 @@ export function RollButton({ again, onRoll }: { again: boolean; onRoll: () => vo
     <Pressable
       accessibilityRole="button"
       disabled={!!rollDisabled && !hasPendingRoll}
-      accessibilityLabel={hasPendingRoll ? 'Resume your paid roll' : rollDisabled || 'Roll Machine, 1 vUSDC'}
-      accessibilityHint={hasPendingRoll ? 'Checks the saved roll without another payment.' : `Hold for ${holdSeconds} seconds, then approve payment of 1 vUSDC plus devnet SOL fees in your wallet.`}
+      accessibilityLabel={hasPendingRoll ? 'Resume your paid roll' : rollDisabled || (again ? 'Roll again, 1 USDC' : 'Roll Machine, 1 USDC')}
+      accessibilityHint={hasPendingRoll ? 'Checks the saved roll without another payment.' : `Hold for ${holdSeconds} seconds, then approve payment of 1 USDC plus SOL fees in your wallet.`}
       onPress={hasPendingRoll ? onRoll : undefined}
       onPressIn={hasPendingRoll ? undefined : begin}
       {...(Platform.OS === 'web' ? { delayPressIn: 0 } : {})}
@@ -87,7 +97,7 @@ export function RollButton({ again, onRoll }: { again: boolean; onRoll: () => vo
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={[
         styles.border,
-        again ? { flex: 1.65 } : { width: '78%', maxWidth: 322 },
+        { width: '100%' },
         holding && styles.lit,
       ]}
     >
@@ -97,13 +107,15 @@ export function RollButton({ again, onRoll }: { again: boolean; onRoll: () => vo
         style={styles.face}
       >
         <View style={styles.glint} />
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          style={[styles.label, { fontSize: again ? 12 : 16 }]}
-        >
-          {holding ? 'KEEP HOLDING' : hasPendingRoll ? 'RESUME ROLL' : rollDisabled || (again ? 'ROLL AGAIN · 1 vUSDC' : 'ROLL MACHINE · 1 vUSDC')}
-        </Text>
+        {again ? (
+          <Svg width={26} height={26} viewBox="0 0 24 24" accessible={false}>
+            <Path d="M20 7v5h-5M19.4 12a7.5 7.5 0 1 0-2 5.3M20 12l-3-3" fill="none" stroke="white" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+          </Svg>
+        ) : (
+          <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.label, { fontSize: 16 }]}>
+            {holding ? 'KEEP HOLDING' : hasPendingRoll ? 'RESUME ROLL' : rollDisabled || 'ROLL MACHINE · 1 USDC'}
+          </Text>
+        )}
       </LinearGradient>
       {width > 68 && (
         <Svg pointerEvents="none" width={width} height={68} style={StyleSheet.absoluteFill}>

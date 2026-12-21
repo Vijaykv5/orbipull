@@ -254,16 +254,19 @@ export function machineGeometry() {
       );
   }
 
+  // Exactly 100 display capsules: 70 Spark, 20 Orbit, 8 Nova, 2 Eclipse.
+  // These illustrate the odds; only the program selects a real result.
+  let capsuleIndex = 0;
   // Stagger the capsule layers so every viewing angle has a different silhouette.
   const layers = [
-    [0.2, 0.555, 8],
-    [0.512, 0.756, 11],
-    [0.875, 0.855, 13],
-    [1.2, 0.745, 10],
-    [0.57, 0.31, 5],
-    [0.9, 0.435, 6],
-    [1.22, 0.325, 5],
-    [1.395, 0, 1],
+    [0.2, 0.555, 14],
+    [0.512, 0.756, 18],
+    [0.875, 0.855, 22],
+    [1.2, 0.745, 17],
+    [0.57, 0.31, 8],
+    [0.9, 0.435, 10],
+    [1.22, 0.325, 9],
+    [1.395, 0.12, 2],
   ];
   layers.forEach(([y, r, count], row) => {
     for (let i = 0; i < count; i++) {
@@ -274,17 +277,19 @@ export function machineGeometry() {
         cz = radius * Math.cos(a);
       const lean = Math.sin(a * 4 + row) * 0.43,
         tilt = 0.4 * Math.cos(i * 5 + row);
-      grid(24, 16, 4 + ((i * 5 + row * 2 + Math.floor(i / 4)) % 3), (u, v) => {
+      const display = (capsuleIndex++ * 37) % 100;
+      const tier = display < 70 ? 0 : display < 90 ? 1 : display < 98 ? 2 : 3;
+      grid(18, 12, 4 + tier, (u, v) => {
         const t = (v - 0.5) * Math.PI,
           x = Math.sin(u * tau) * Math.cos(t),
           z = Math.cos(u * tau) * Math.cos(t),
           h = Math.sin(t);
-        return [cx + x * 0.212, cy + h * 0.212, cz + z * 0.212, x, h, z, h + x * lean + z * tilt];
+        return [cx + x * 0.17, cy + h * 0.17, cz + z * 0.17, x, h, z, h + x * lean + z * tilt];
       });
     }
   });
   const solidCount = indices.length;
-  grid(96, 48, 7, (u, v) => {
+  grid(96, 48, 8, (u, v) => {
     const a = u * tau,
       b = -0.856 + v * 1.798,
       x = Math.sin(a) * Math.cos(b),

@@ -1,5 +1,4 @@
 import { DrawBanner } from '@/components/draw-banner';
-import { AppText as Text } from '@/components/app-text';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
@@ -12,7 +11,7 @@ import { GameHeader } from '@/components/game-header';
 import { lotteryTheme } from '@/theme';
 
 export default function HomeScreen() {
-  const { wallet, storageError, record } = useGame();
+  const { wallet, record } = useGame();
   const [height, setHeight] = useState(0);
   return (
     <LinearGradient
@@ -33,9 +32,6 @@ export default function HomeScreen() {
         </Svg>
         <GameHeader />
         <DrawBanner />
-        {!!(wallet.error || storageError) && (
-          <Text style={styles.error}>{wallet.error || storageError}</Text>
-        )}
         <View
           style={styles.stage}
           onLayout={({ nativeEvent: { layout } }) =>
@@ -51,6 +47,5 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, width: '100%', maxWidth: 540, alignSelf: 'center' },
-  error: { color: '#a6d6ff', textAlign: 'right', marginHorizontal: 20, marginTop: 6 },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'space-evenly' },
 });

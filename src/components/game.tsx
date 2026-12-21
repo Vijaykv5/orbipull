@@ -1,3 +1,5 @@
+import { useChainEpoch } from '@/hooks/use-chain-epoch';
+import { ErrorToast } from './error-toast';
 import { usePaidDraws } from '@/hooks/use-paid-draws';
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
@@ -6,6 +8,7 @@ import { useWallet } from '@/hooks/use-wallet';
 
 function useGameState() {
   const wallet = useWallet();
+  const epoch = useChainEpoch();
   const draws = usePaidDraws(wallet);
   const effect = useRef<AudioPlayer | null>(null);
   const audio = useRef<AudioPlayer | null>(null);
@@ -50,6 +53,7 @@ function useGameState() {
     return false;
   }
   return {
+    ...epoch,
     soundRoll,
     wallet,
     ...draws,
@@ -66,6 +70,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     <Game.Provider value={game}>
       <View style={{ flex: 1 }} onStartShouldSetResponderCapture={game.unlockAudio}>
         {children}
+        <ErrorToast message={game.wallet.error || game.storageError || game.epochError} />
       </View>
     </Game.Provider>
   );

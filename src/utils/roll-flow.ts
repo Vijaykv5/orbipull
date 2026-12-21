@@ -15,6 +15,8 @@ const chain: Client = {
   history: paidHistory, read: readPaidTicket, rebuild: canRebuildPaidRoll,
   prepare: preparePaidRoll, submit: submitPaidRoll, proof: confirmedPayout,
 };
+export type RollStage = 'preparing' | 'approval' | 'submitted' | 'settling' | 'verifying';
+
 type Options = {
   player: string;
   nonce(): string;
@@ -22,7 +24,7 @@ type Options = {
   save(pending: PendingRoll): Promise<void>;
   clear(): Promise<void>;
   send(wire: string): Promise<string>;
-  progress(message: string): void;
+  progress(message: string, stage: RollStage): void;
   allowApproval: boolean;
   wait?(): Promise<void>;
   attempts?: number;
@@ -43,25 +45,25 @@ export async function executePaidRoll(options: Options, client: Client = chain) 
   }
   if (!ticket && !pending?.signature) {
     if (!options.allowApproval) return;
-    progress('Preparing a 1 vUSDC roll…');
+    progress('Preparing a 1 USDC roll…', 'preparing');
     pending = await client.prepare(player, pending?.nonce ?? options.nonce());
     await options.save(pending);
-    progress('Approve 1 vUSDC in your wallet…');
+    progress('Approve 1 USDC in your wallet…', 'approval');
     const submitted = await options.send(pending.wire!);
     pending = { ...pending, signature: submitted, walletSubmitted: true };
     await options.save(pending);
   }
   if (!pending) return;
   if (!ticket) {
-    progress('Confirming your payment…');
+    progress('Confirming your payment…', 'submitted');
     await client.submit(pending);
   }
   let lastProofError: unknown;
   for (let attempt = 0; attempt < (options.attempts ?? 60); attempt++) {
-    progress('Waiting for MagicBlock…');
+    progress('Waiting for MagicBlock…', 'settling');
     ticket = await client.read(player, pending);
     if (ticket?.status === 2) {
-      progress('Verifying your return…');
+      progress('Verifying your return…', 'verifying');
       try {
         const signature = await client.proof(ticket);
         await options.clear();

@@ -1,7 +1,7 @@
 import { requireOptionalNativeModule } from 'expo';
 import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { memo, useEffect, useState } from 'react';
-import { Image, PanResponder, Platform, StyleSheet, View } from 'react-native';
+import { AppState, Image, PanResponder, Platform, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { createRenderer } from './machine-renderer';
 
@@ -31,8 +31,9 @@ function createOrbit() {
   let locked = false,
     reduced = false,
     frame = 0;
+  let motion = 0, intensity = 0;
   const sensitivity = () => turn / Math.min(300, height * 0.74);
-  const draw = () => renderer?.draw(yaw, pitch, reduced ? 0 : speed);
+  const draw = () => renderer?.draw(yaw, pitch, reduced ? 0 : speed, motion);
   function stop() {
     cancelAnimationFrame(frame);
     speed = 0;
@@ -86,7 +87,7 @@ function createOrbit() {
   });
   return {
     pan,
-    configure(frozen: boolean, reduce: boolean, size: number) {
+    configure(frozen: boolean, reduce: boolean, size: number, processing: boolean, targetIntensity: number, dispensing: boolean) {
       height = size;
       locked = frozen;
       reduced = reduce;
@@ -94,7 +95,43 @@ function createOrbit() {
         stop();
         pitch = rest;
       }
-      draw();
+      stop();
+      if (processing && !reduced) {
+        let previous = performance.now();
+        const tick = () => {
+          const now = performance.now();
+          const dt = Math.min(50, now - previous);
+          previous = now;
+          intensity += (targetIntensity - intensity) * (1 - Math.exp(-dt / 450));
+          motion += dt * 0.003 * intensity;
+          yaw = (yaw + dt * 0.0008 * intensity) % turn;
+          pitch = rest + Math.sin(motion * 0.35) * 0.035;
+          speed = 0.009 * intensity;
+          draw();
+          frame = requestAnimationFrame(tick);
+        };
+        tick();
+      } else {
+        intensity = 0;
+        if (dispensing && !reduced) {
+          // Face the output chute before the capsule emerges.
+          const startYaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+          const startPitch = pitch;
+          const started = performance.now();
+          const faceFront = () => {
+            const t = Math.min(1, (performance.now() - started) / 350);
+            const remaining = (1 - t) ** 3;
+            yaw = startYaw * remaining;
+            pitch = rest + (startPitch - rest) * remaining;
+            draw();
+            if (t < 1) frame = requestAnimationFrame(faceFront);
+          };
+          faceFront();
+        } else {
+          if (dispensing) { yaw = 0; pitch = rest; }
+          draw();
+        }
+      }
     },
     attach(gl: ExpoWebGLRenderingContext) {
       renderer?.dispose();
@@ -118,22 +155,34 @@ function createOrbit() {
 export const MachineView = memo(function MachineView({
   height,
   locked,
+  processing = false,
+  intensity = 1,
+  dispensing = false,
 }: {
   height: number;
   locked: boolean;
+  processing?: boolean;
+  intensity?: number;
+  dispensing?: boolean;
 }) {
   const reduced = useReducedMotion();
   const [orbit] = useState(createOrbit);
   const [ready, setReady] = useState(false);
+  const [active, setActive] = useState(AppState.currentState === 'active');
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', state => setActive(state === 'active'));
+    return () => listener.remove();
+  }, []);
   useEffect(() => () => orbit.dispose(), [orbit]);
-  useEffect(() => orbit.configure(locked, reduced, height), [orbit, locked, reduced, height]);
+  useEffect(() => orbit.configure(locked, reduced, height, processing && active, intensity, dispensing && active), [orbit, locked, reduced, height, processing, active, intensity, dispensing]);
   return (
     <View
       {...orbit.pan.panHandlers}
       style={{ height, width: '100%', touchAction: 'none', alignItems: 'center' }}
       accessible
       accessibilityRole="adjustable"
-      accessibilityLabel="Rotate gacha machine"
+      accessibilityLabel={processing ? 'Machine mixing capsules' : 'Rotate gacha machine'}
+      accessibilityState={{ busy: processing }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) => orbit.step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
       onLayout={() => requestAnimationFrame(orbit.redraw)}

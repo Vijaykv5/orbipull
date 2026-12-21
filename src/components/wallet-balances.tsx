@@ -9,8 +9,8 @@ export function WalletBalances({ open }: { open?: () => void }) {
   const { usdc, skr } = wallet.balances;
   const isDevnet = solanaNetwork.name === 'devnet';
   const label = isDevnet
-    ? `Devnet test token balance ${usdc ?? 'loading'}. No real dollar value.`
-    : `Mainnet USDC ${usdc ?? 'loading'}, Seeker ${skr ?? 'loading'}.`;
+    ? `USDC balance ${usdc ?? 'loading'}.`
+    : `USDC ${usdc ?? 'loading'}, Seeker ${skr ?? 'loading'}.`;
   return (
     <Pressable
       accessibilityRole="button"
@@ -32,12 +32,12 @@ export function WalletBalances({ open }: { open?: () => void }) {
           {usdc ?? '…'}
         </Text>
       </LinearGradient>
-      <View style={[styles.secondary, open && styles.badge]}>
-        {!isDevnet && <Image source={require('../../assets/images/skr.webp')} style={styles.skr} />}
+      {!isDevnet && <View style={[styles.secondary, open && styles.badge]}>
+        <Image source={require('../../assets/images/skr.webp')} style={styles.skr} />
         <Text numberOfLines={1} adjustsFontSizeToFit style={styles.units}>
-          {isDevnet ? 'Devnet · test tokens' : (skr ?? '… SKR')}
+          {skr ?? '… SKR'}
         </Text>
-      </View>
+      </View>}
     </Pressable>
   );
 }

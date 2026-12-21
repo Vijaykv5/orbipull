@@ -4,7 +4,20 @@
 
 Orbipull is an Expo and React Native gacha game for Solana Seeker. Players can connect a
 wallet, rotate the 3D machine, approve a paid devnet roll, and view onchain tickets linked to
-their wallet. The app also shows network-specific wallet balances and a 48-hour lottery screen.
+their wallet. The app also shows network-specific wallet balances and a Next draw countdown
+using the Solana chain clock and the contract’s 48-hour lottery schedule.
+
+Wallet cancellation is silent; other errors appear in a dismissible bottom-center toast.
+After the hold completes, the machine zooms in and rotates around its capsules. It accelerates
+after the wallet submits payment, then reveals the confirmed result with a burst of light and
+particles at the output chute. The ball rolls out of the chute and rises to the center while
+the machine fades; the tier and return appear below it after landing. Payment and settlement
+show the machine animation without a loading screen or spinner.
+The settled result keeps a full capsule visible with its tier and payout; the replay button
+uses an icon with an accessible 1 USDC payment hint. Its 100 display capsules illustrate the odds
+(70 cyan Spark, 20 blue Orbit, 8 purple Nova,
+2 black/gold Eclipse). The revealed capsule always uses the settled onchain ticket's tier;
+the decorative capsules do not select the result.
 
 On Android devnet, holding the machine button prepares a **1 vUSDC** transaction for
 wallet approval. The contract requests MagicBlock randomness and settles into Spark,
@@ -106,8 +119,8 @@ EXPO_PUBLIC_SOLANA_NETWORK=devnet
 
 Devnet queries `https://api.devnet.solana.com` for the mock mint
 `6KX9DbdQrH1HYEaE7xfbf1S9ody29TxuUdjcuaN6qFr`. The balance is shown as, for
-example, `20.00 vUSDC`, with a devnet test-token label. These tokens have no real dollar
-value. SKR is hidden on devnet because no devnet SKR mint is configured.
+example, `20.00 USDC`. The demo intentionally uses the USDC label for the configured
+devnet mock mint and hides network badges; these remain test tokens with no real dollar value. SKR is hidden on devnet because no devnet SKR mint is configured.
 Mainnet queries the canonical USDC and SKR mints on the mainnet RPC. Android MWA
 authorization and Phantom mobile connection requests use the same configured network.
 Browser-wallet balance reads use the configured RPC independently of the wallet's own
@@ -143,10 +156,10 @@ submitted but its response was lost, the same ticket PDA recovers the result. Fa
 or expired requests reuse the nonce for a fresh approval; that PDA prevents a second
 payment for the same roll. Never clear pending storage to retry a payment.
 
-The machine shows a spinner during confirmation/randomness, keeps transaction errors
-visible, and retries payout indexing before reporting a failure. Home keeps the larger
-interactive machine clear of history and tier rows. The white **View returns** pill
-above the roll button opens the four odds and return ranges in a modal. Tickets shows
+The machine keeps animating during confirmation/randomness, shows errors in a bottom-center
+toast, and retries payout indexing before reporting a failure. Home keeps the larger
+interactive machine clear of history and tier rows. The attached **What’s inside?** tab at the upper-right edge of the roll button opens
+a capsule grid with the four contract odds and return ranges. Tickets shows
 the selected roll's return and the latest four returns below the card navigation.
 Display ticket numbers use the round prefix and four digits from the original random
 nonce, so they stay stable across refreshes; the actual lottery entry remains separate.

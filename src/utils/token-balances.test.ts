@@ -29,9 +29,9 @@ test('network defaults to mainnet and rejects misspellings instead of selecting 
   expect(() => getSolanaNetwork('devnte')).toThrow();
 });
 
-test('devnet reads the mock mint from devnet and displays vUSDC without a dollar sign', async () => {
+test('devnet reads the mock mint from devnet and displays USDC without a dollar sign', async () => {
   mockAccounts(devnet.mints.usdc, ['20000000']);
-  expect(await readBalance(owner, 'usdc', signal, devnet)).toBe('20.00 vUSDC');
+  expect(await readBalance(owner, 'usdc', signal, devnet)).toBe('20.00 USDC');
   const [url, options] = fetchSpy!.mock.calls[0];
   expect(url).toBe('https://api.devnet.solana.com');
   expect(options?.signal).toBe(signal);
@@ -59,10 +59,10 @@ test('devnet never queries a mainnet SKR mint', async () => {
 
 test('balances aggregate base units before rounding and distinguish empty from unavailable', async () => {
   mockAccounts(devnet.mints.usdc, ['5000', '5000']);
-  expect(await readBalance(owner, 'usdc', signal, devnet)).toBe('0.01 vUSDC');
+  expect(await readBalance(owner, 'usdc', signal, devnet)).toBe('0.01 USDC');
   fetchSpy!.mockRestore();
   mockAccounts(devnet.mints.usdc, []);
-  expect(await readBalance(owner, 'usdc', signal, devnet)).toBe('0.00 vUSDC');
+  expect(await readBalance(owner, 'usdc', signal, devnet)).toBe('0.00 USDC');
   fetchSpy!.mockResolvedValue(Response.json({ error: { code: -32603, message: 'Unavailable' } }));
   await expect(readBalance(owner, 'usdc', signal, devnet)).rejects.toThrow('No token data');
 });
@@ -82,7 +82,7 @@ test('RPC accounts must match the selected mint, wallet, decimals, and integer-s
 });
 
 test('small values remain visible and large amounts retain integer precision', () => {
-  expect(formatBalance('usdc', 1n, devnet)).toBe('<0.01 vUSDC');
+  expect(formatBalance('usdc', 1n, devnet)).toBe('<0.01 USDC');
   expect(formatBalance('usdc', 1n, mainnet)).toBe('<$0.01');
-  expect(formatBalance('usdc', 12345678901234567890000n, devnet)).toBe('12,345,678,901,234,567.89 vUSDC');
+  expect(formatBalance('usdc', 12345678901234567890000n, devnet)).toBe('12,345,678,901,234,567.89 USDC');
 });

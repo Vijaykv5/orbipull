@@ -81,9 +81,9 @@ function FlipUnit({ value, label }: { value: string; label: string }) {
 }
 
 export function FlipClock({ timer }: { timer: string }) {
-  const [hours = '48', minutes = '00', seconds = '00'] = timer.split(':');
+  const [hours = '--', minutes = '--', seconds = '--'] = timer.split(':');
   return (
-    <View style={styles.clock} accessibilityLabel={'Draws in ' + timer}>
+    <View style={styles.clock} accessibilityLabel={'Next draw in ' + timer}>
       <FlipUnit value={hours} label="HRS" />
       <FlipUnit value={minutes} label="MIN" />
       <FlipUnit value={seconds} label="SEC" />

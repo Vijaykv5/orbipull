@@ -7,23 +7,20 @@ import { AppText as Text } from './app-text';
 import { useGame } from './game';
 import { FlipClock } from './flip-clock';
 
+import { countdown } from '@/utils/chain-epoch';
 import { period } from '../../shared/game';
 export function useDraw() {
-  const { drawStart, offset, round } = useGame();
-  const [clock, setNow] = useState(Date.now);
-  const now = clock + offset;
+  const { epoch, round: savedRound } = useGame();
+  const [tick, setTick] = useState(() => performance.now());
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
+    const id = setInterval(() => setTick(performance.now()), 1000);
     return () => clearInterval(id);
   }, []);
-  const start = drawStart;
-  const remaining = Math.max(0, Math.ceil((start + period - now) / 1000));
-  const timer = drawStart
-    ? [Math.floor(remaining / 3600), Math.floor(remaining / 60) % 60, remaining % 60]
-        .map((n) => String(n).padStart(2, '0'))
-        .join(':')
-    : '48:00:00';
-  return { start, round, timer };
+  const now = epoch ? epoch.now + Math.max(0, tick - epoch.observedAt) : 0;
+  const fresh = !!epoch && tick - epoch.observedAt < 120000;
+  const round = epoch ? Math.floor(now / period) : savedRound;
+  const start = round * period;
+  return { start, round, timer: countdown(fresh ? start + period : undefined, now) };
 }
 
 export function GoldenTicket({ size = 68 }: { size?: number }) {
@@ -83,7 +80,7 @@ export function DrawBanner() {
             adjustsFontSizeToFit
             style={[styles.title, narrow && { fontSize: 12 }]}
           >
-            Random draw
+            Next draw
           </Text>
         </View>
         <View style={styles.clock}>

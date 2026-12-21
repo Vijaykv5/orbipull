@@ -8,9 +8,9 @@ export function DistributionPreview() {
   return (
     <View
       style={styles.wrap}
-      accessibilityLabel="Contract tier odds. Spark 70 percent, return 0.40 to 0.49. Orbit 20 percent, return 0.50 to 0.64. Nova 8 percent, return 0.65 to 0.79. Eclipse 2 percent, return 0.80 to 0.95. Devnet uses test vUSDC."
+      accessibilityLabel="Contract tier odds. Spark 70 percent, return 0.40 to 0.49. Orbit 20 percent, return 0.50 to 0.64. Nova 8 percent, return 0.65 to 0.79. Eclipse 2 percent, return 0.80 to 0.95. Devnet uses test USDC."
     >
-      <Text style={styles.caption}>{solanaNetwork.name === 'devnet' ? 'DEVNET vUSDC RETURNS · 1 vUSDC PER ROLL' : 'MAINNET PAID ROLLS NOT ENABLED'}</Text>
+      <Text style={styles.caption}>{solanaNetwork.name === 'devnet' ? 'DEVNET USDC RETURNS · 1 USDC PER ROLL' : 'MAINNET PAID ROLLS NOT ENABLED'}</Text>
       <View style={styles.row}>
         {plannedTiers.map((tier) => (
           <View key={tier.name} style={styles.tier}>

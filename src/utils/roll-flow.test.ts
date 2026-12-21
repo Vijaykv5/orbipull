@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { executePaidRoll } from './roll-flow';
+import { executePaidRoll, type RollStage } from './roll-flow';
 import type { PaidTicket, PendingRoll } from './paid-game';
 
 function scenario() {
@@ -51,6 +51,33 @@ test('wallet approval submits once and proceeds to verified contract result', as
   expect(s.stages).toContain('Confirming your payment…');
   expect(s.stages).toContain('Waiting for MagicBlock…');
   expect(s.stages).toContain('Verifying your return…');
+});
+
+test('the machine accelerates only after the wallet returns a submitted transaction', async () => {
+  const s = scenario();
+  const phases: RollStage[] = [];
+  const outcome = await executePaidRoll({ ...s.options,
+    progress: (_text, phase) => { phases.push(phase); },
+    send: async () => {
+      expect(phases).toEqual(['preparing', 'approval']);
+      s.ticket(s.settled);
+      return 'request-signature';
+    },
+  }, s.client);
+  expect(phases).toEqual(['preparing', 'approval', 'submitted', 'settling', 'verifying']);
+  expect(outcome?.ticket.tier).toBe(2);
+});
+
+test('a cancelled wallet request does not signal payment or trigger the fast-spin stage', async () => {
+  const s = scenario();
+  const phases: RollStage[] = [];
+  await expect(executePaidRoll({ ...s.options,
+    progress: (_text, phase) => { phases.push(phase); },
+    send: async () => { throw new Error('User cancelled'); },
+  }, s.client)).rejects.toThrow('User cancelled');
+  expect(phases).toEqual(['preparing', 'approval']);
+  expect(s.stats()).toMatchObject({ proofs: 0, clears: 0 });
+  expect(s.stats().saved?.nonce).toBe('99');
 });
 
 test('lost wallet response is recovered from the same onchain ticket without paying again', async () => {
