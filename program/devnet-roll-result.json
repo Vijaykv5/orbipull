@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "network": "devnet",
+  "signature": "3U9ZjzKb5wVK35XSKHBM8Zkp3CV9qraNmGusygEUG19tpV6jcBXZyrDLzkj4vpwYoTsq8R6igMte5UJs1dapGrdH",
+  "ticket": "2b7xtoDaMFDdQr2J4Ka3JsHreN1Y5dP5eb1WfsJrEDhf",
+  "roundId": "10404",
+  "fulfillmentSignature": "2uZyGKMzLdzzQxMt2tUEBv53Eas3etGZYwvPvwsymTCavVBXZJDNDtRnpydEoiB82VB91ECgRwfTVARgTf8kbg8P",
+  "player": "ATq1RnpGTHgwEoNiGCR6eKHKPp9ekyWeqpPYqMbi9cFY",
+  "paidBaseUnits": "1000000",
+  "tier": "Nova",
+  "returnBaseUnits": "750000",
+  "ownerAllocationBaseUnits": "200000",
+  "lotteryAllocationBaseUnits": "200000",
+  "entry": "0",
+  "entries": "1",
+  "pending": "0",
+  "randomnessHex": "8c4e90835a0c78f0ffecbad2390a3e6fe54c19079c6a0cc7dffb3efefbeefeaf",
+  "paused": true
+}

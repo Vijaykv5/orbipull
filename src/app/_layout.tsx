@@ -14,7 +14,7 @@ export default function RootLayout() {
   if (!loaded && !error) return null;
   return (
     <GameProvider>
-      <Tabs screenOptions={{ headerShown: false }} tabBar={() => <BottomNavigation />}>
+      <Tabs detachInactiveScreens={false} screenOptions={{ headerShown: false, lazy: false, freezeOnBlur: false, animation: 'none' }} tabBar={() => <BottomNavigation />}>
         <Tabs.Screen name="index" />
         <Tabs.Screen name="tickets" />
         <Tabs.Screen name="profile" />

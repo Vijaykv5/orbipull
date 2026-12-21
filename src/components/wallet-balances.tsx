@@ -2,11 +2,15 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { AppText as Text } from './app-text';
 import { useGame } from './game';
+import { solanaNetwork } from '@/utils/solana-network';
 
 export function WalletBalances({ open }: { open?: () => void }) {
   const { wallet } = useGame();
   const { usdc, skr } = wallet.balances;
-  const label = `Mainnet USDC ${usdc ?? 'loading'}, Seeker ${skr ?? 'loading'}.`;
+  const isDevnet = solanaNetwork.name === 'devnet';
+  const label = isDevnet
+    ? `Devnet test token balance ${usdc ?? 'loading'}. No real dollar value.`
+    : `Mainnet USDC ${usdc ?? 'loading'}, Seeker ${skr ?? 'loading'}.`;
   return (
     <Pressable
       accessibilityRole="button"
@@ -29,9 +33,9 @@ export function WalletBalances({ open }: { open?: () => void }) {
         </Text>
       </LinearGradient>
       <View style={[styles.secondary, open && styles.badge]}>
-        <Image source={require('../../assets/images/skr.webp')} style={styles.skr} />
+        {!isDevnet && <Image source={require('../../assets/images/skr.webp')} style={styles.skr} />}
         <Text numberOfLines={1} adjustsFontSizeToFit style={styles.units}>
-          {skr ?? '… SKR'}
+          {isDevnet ? 'Devnet · test tokens' : (skr ?? '… SKR')}
         </Text>
       </View>
     </Pressable>

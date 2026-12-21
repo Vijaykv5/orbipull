@@ -78,12 +78,12 @@ function WalletTickets() {
               </View>
               <View style={[styles.row, { backgroundColor: '#ebeef6' }]}>
                 <View>
-                  <Text style={styles.hint}>Pack</Text>
-                  <Text style={styles.value}>Seeker</Text>
+                  <Text style={styles.hint}>Returned</Text>
+                  <Text style={styles.value}>{ticket.returnLabel}</Text>
                 </View>
                 <View>
-                  <Text style={styles.hint}>Roll</Text>
-                  <Text style={styles.value}>#{ticket.roll}</Text>
+                  <Text style={styles.hint}>Round / entry</Text>
+                  <Text style={styles.value}>{ticket.round} / {ticket.entry}</Text>
                 </View>
               </View>
               <View style={styles.tear}>
@@ -109,9 +109,7 @@ function WalletTickets() {
                   ))}
                 </Svg>
               </View>
-              <Text style={[styles.hint, { textAlign: 'center', marginVertical: 22 }]}>
-                Saved to your wallet history
-              </Text>
+              <Text style={[styles.hint, { textAlign: 'center', marginVertical: 22 }]}>Confirmed · returned to your wallet</Text>
             </View>
             <View style={styles.pager}>
               <Pressable
@@ -136,6 +134,18 @@ function WalletTickets() {
               >
                 <Text style={{ fontSize: 24, opacity: ticket.roll > 1 ? 1 : 0.3 }}>›</Text>
               </Pressable>
+            </View>
+            <View style={styles.returns}>
+              <Text style={styles.returnsTitle}>Recent returns</Text>
+              {tickets.slice(0, 4).map((item) => (
+                <View key={item.account} style={styles.returnRow}>
+                  <View style={{ gap: 4 }}>
+                    <Text style={styles.returnTier}>{item.prize}</Text>
+                    <Text style={styles.returnTicket}>Ticket #{item.number}</Text>
+                  </View>
+                  <Text style={styles.returnAmount}>{item.returnLabel}</Text>
+                </View>
+              ))}
             </View>
           </>
         )}
@@ -184,4 +194,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  returns: { marginTop: 10, backgroundColor: '#0d2c56', borderRadius: 22, padding: 18 },
+  returnsTitle: { color: '#d3eaff', fontSize: 14, fontWeight: '800', marginBottom: 8 },
+  returnRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 13, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#7fbaff33', gap: 12 },
+  returnTier: { color: '#fff', fontSize: 13, fontWeight: '800' },
+  returnTicket: { color: '#90b4dc', fontSize: 10 },
+  returnAmount: { color: '#ffe18a', fontSize: 13, fontWeight: '800' },
 });

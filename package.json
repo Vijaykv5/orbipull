@@ -1,8 +1,9 @@
 {
   "name": "seeker-lottery",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "./index.js",
   "dependencies": {
+    "@solana/kit": "8.6.0",
     "@expo-google-fonts/unbounded": "^0.4.1",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@solana-mobile/mobile-wallet-adapter-protocol": "^3.0.3",
@@ -23,6 +24,8 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
+    "react-native-nitro-modules": "^0.37.2",
+    "react-native-quick-crypto": "^1.1.11",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
     "react-native-svg": "15.16.0",
@@ -30,7 +33,6 @@
     "tweetnacl": "^1.0.3"
   },
   "devDependencies": {
-    "@solana/kit": "8.6.0",
     "@types/bun": "^1.4.5",
     "@types/react": "~19.3.0",
     "eslint": "^9.18.0",
@@ -39,6 +41,8 @@
   },
   "scripts": {
     "devnet:init": "bun program/scripts/init-devnet.ts",
+    "devnet:roll": "bun program/scripts/test-roll-devnet.ts",
+    "devnet:game": "bun program/scripts/set-paused-devnet.ts",
     "db:migrate": "bun --cwd server migrate.ts",
     "api": "bun --cwd server index.ts",
     "test:api": "bun test server/api.test.ts",

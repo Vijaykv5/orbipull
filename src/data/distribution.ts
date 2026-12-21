@@ -1,4 +1,4 @@
-// Product preview. The live backend still selects one of three prizes equally.
+// Odds version 1 of the paid program. The machine reads its actual tier from the settled ticket.
 export const plannedTiers = [
   { name: 'Spark', probability: 70, minCents: 40, maxCents: 49, color: '#b9e7ff' },
   { name: 'Orbit', probability: 20, minCents: 50, maxCents: 64, color: '#64caff' },

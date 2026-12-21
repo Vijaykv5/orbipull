@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from 'expo';
 import type { ExpoWebGLRenderingContext } from 'expo-gl';
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Image, PanResponder, Platform, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { createRenderer } from './machine-renderer';
@@ -19,7 +19,8 @@ const turn = 2 * Math.PI;
 const rest = 0.068;
 const clamp = (x: number, max: number) => Math.min(max, Math.max(-max, x));
 
-function createOrbit(height: number) {
+function createOrbit() {
+  let height = 300;
   let renderer: ReturnType<typeof createRenderer> | undefined;
   let yaw = 0,
     pitch = rest,
@@ -30,7 +31,7 @@ function createOrbit(height: number) {
   let locked = false,
     reduced = false,
     frame = 0;
-  const sensitivity = turn / Math.min(300, height * 0.74);
+  const sensitivity = () => turn / Math.min(300, height * 0.74);
   const draw = () => renderer?.draw(yaw, pitch, reduced ? 0 : speed);
   function stop() {
     cancelAnimationFrame(frame);
@@ -69,7 +70,7 @@ function createOrbit(height: number) {
       if (locked) return;
       const now = Date.now(),
         dt = Math.max(8, now - lastTime);
-      const delta = (g.dx - lastX) * sensitivity;
+      const delta = (g.dx - lastX) * sensitivity();
       yaw = (yaw + delta) % turn;
       if (!reduced) pitch = rest + clamp(startPitch - rest + (g.dy / height) * 0.72, 0.16);
       speed = speed * Math.exp(-dt / 38) + clamp(delta / dt, 0.019) * (1 - Math.exp(-dt / 38));
@@ -85,7 +86,8 @@ function createOrbit(height: number) {
   });
   return {
     pan,
-    configure(frozen: boolean, reduce: boolean) {
+    configure(frozen: boolean, reduce: boolean, size: number) {
+      height = size;
       locked = frozen;
       reduced = reduce;
       if (locked || reduced) {
@@ -95,6 +97,7 @@ function createOrbit(height: number) {
       draw();
     },
     attach(gl: ExpoWebGLRenderingContext) {
+      renderer?.dispose();
       renderer = createRenderer(gl);
       draw();
     },
@@ -120,10 +123,10 @@ export const MachineView = memo(function MachineView({
   locked: boolean;
 }) {
   const reduced = useReducedMotion();
-  const orbit = useMemo(() => createOrbit(height), [height]);
+  const [orbit] = useState(createOrbit);
   const [ready, setReady] = useState(false);
   useEffect(() => () => orbit.dispose(), [orbit]);
-  useEffect(() => orbit.configure(locked, reduced), [orbit, locked, reduced]);
+  useEffect(() => orbit.configure(locked, reduced, height), [orbit, locked, reduced, height]);
   return (
     <View
       {...orbit.pan.panHandlers}
@@ -144,7 +147,6 @@ export const MachineView = memo(function MachineView({
       )}
       {Surface && (
         <Surface
-          key={height}
           {...webProps}
           style={StyleSheet.absoluteFill}
           pointerEvents="none"

@@ -1,5 +1,6 @@
 import { ApiError, authenticate, challenge, request, verify } from '@/utils/game-api';
 import { readBalance, type Token } from '@/utils/token-balances';
+import { solanaNetwork } from '@/utils/solana-network';
 import bs58 from 'bs58';
 import * as Crypto from 'expo-crypto';
 import * as Linking from 'expo-linking';
@@ -55,6 +56,10 @@ export function useWallet() {
         }
         const account = result.public_key;
         if (bs58.decode(account).length !== 32 || !result.session) throw new Error();
+        if (solanaNetwork.name === 'devnet') {
+          setSession({ address: account, token: '' });
+          return;
+        }
         const { nonce, message } = await challenge(account);
         const iv = Crypto.getRandomBytes(24);
         const payload = new TextEncoder().encode(
@@ -94,6 +99,7 @@ export function useWallet() {
       const controller = new AbortController();
       current = controller;
       for (const token of ['usdc', 'skr'] as const) {
+        if (!solanaNetwork.mints[token]) continue;
         const timeout = setTimeout(() => {
           if (!controller.signal.aborted)
             setBalances((old) => ({ ...old, [token]: 'Unavailable' }));
@@ -140,12 +146,13 @@ export function useWallet() {
           await import('@solana-mobile/mobile-wallet-adapter-protocol/encoding');
         const account = await transact(async (wallet) => {
           const result = await wallet.authorize({
-            chain: 'solana:mainnet',
+            chain: solanaNetwork.chain,
             identity: { name: 'Seeker Lottery' },
           });
           const selected = result.accounts[0]?.address;
           if (!selected) throw new Error();
           const address = bs58.encode(base64ToUint8Array(selected));
+          if (solanaNetwork.name === 'devnet') return { address, token: '' };
           return authenticate(address, async (message) => {
             const signed = await wallet.signMessages({
               addresses: [selected],
@@ -161,6 +168,10 @@ export function useWallet() {
         const wallet = browserWallet();
         if (!wallet) return setError('Install Phantom or open this page in the Phantom browser.');
         const account = (await wallet.connect()).publicKey.toString();
+        if (solanaNetwork.name === 'devnet') {
+          setSession({ address: account, token: '' });
+          return;
+        }
         setSession(
           await authenticate(
             account,
@@ -178,7 +189,7 @@ export function useWallet() {
         app_url: 'seekerlottery://',
         redirect_link: 'seekerlottery://',
         dapp_encryption_public_key: bs58.encode(keys.publicKey),
-        cluster: 'mainnet-beta',
+        cluster: solanaNetwork.cluster,
       });
       await Linking.openURL('https://phantom.app/ul/v1/connect?' + query.toString());
     } catch (cause) {
@@ -211,10 +222,29 @@ export function useWallet() {
     setBalances({});
     setRevision((value) => value + 1);
   }
+  const canSignTransactions = Platform.OS === 'android' && !!TurboModuleRegistry.get('SolanaMobileWalletAdapter');
+  const sendTransaction = useCallback(async (payload: string) => {
+    if (Platform.OS !== 'android' || !address) throw new Error('Paid rolls require the Seeker Android development build.');
+    const { transact } = await import('@solana-mobile/mobile-wallet-adapter-protocol');
+    const { base64ToUint8Array } = await import('@solana-mobile/mobile-wallet-adapter-protocol/encoding');
+    return transact(async (wallet) => {
+      const authorization = await wallet.authorize({ chain: solanaNetwork.chain, identity: { name: 'Orbipull' } });
+      if (!authorization.accounts.some((a) => bs58.encode(base64ToUint8Array(a.address)) === address)) {
+        throw new Error('Select the same wallet you connected to Orbipull.');
+      }
+      const result = await wallet.signAndSendTransactions({
+        payloads: [payload],
+        options: { commitment: 'confirmed', skip_preflight: false, max_retries: 3 },
+      });
+      const signature = result.signatures[0];
+      if (!signature) throw new Error('Wallet did not return the submitted transaction signature.');
+      return bs58.encode(base64ToUint8Array(signature));
+    });
+  }, [address]);
   const expire = useCallback((expired: string) => {
     setSession((old) => (old?.token === expired ? null : old));
     setError('Session expired. Reconnect your wallet.');
     setBalances({});
   }, []);
-  return { expire, token, address, balances, error, connecting, connect, disconnect, refresh };
+  return { expire, token, address, balances, error, connecting, connect, disconnect, refresh, sendTransaction, canSignTransactions };
 }

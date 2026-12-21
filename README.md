@@ -3,23 +3,29 @@
 <img src="assets/images/orbipull.png" alt="Orbipull mascot" width="112" />
 
 Orbipull is an Expo and React Native gacha game for Solana Seeker. Players can connect a
-wallet, rotate the 3D machine, hold to roll a demo pack, and view draw history linked to
-their wallet. The app also shows mainnet USDC and SKR balances and a 48-hour lottery screen.
+wallet, rotate the 3D machine, approve a paid devnet roll, and view onchain tickets linked to
+their wallet. The app also shows network-specific wallet balances and a 48-hour lottery screen.
 
-The $1 roll label is a **demo price**. The app currently takes no USDC and pays no USDC.
-The live server selects one of three cosmetic prizes with equal probability. The tier
-odds and USDC return ranges shown on the home screen are clearly marked as planned.
-See [the distribution proposal](server/distribution.md) for the future paid model.
+On Android devnet, holding the machine button prepares a **1 vUSDC** transaction for
+wallet approval. The contract requests MagicBlock randomness and settles into Spark,
+Orbit, Nova, or Eclipse. The UI reveals the contract's tier and return only after the
+ticket settles and confirmed transaction metadata proves the transfers. vUSDC is a
+custom test token with no real dollar value. Paid mainnet rolls are disabled.
 
 An [Anchor paid-roll program](program/README.md) is now in development. It uses MagicBlock
 VRF for paid rolls and a shared 48-hour lottery. A MagicBlock Ephemeral Rollup selects the
 winning entry, and the winner claims the prize on Solana. The program is deployed on devnet,
-initialized with a custom six-decimal test mint, and funded with 100 mock USDC in reserve.
-It remains paused; VRF settlement and lottery claims still need end-to-end verification.
-The button and API remain a free demo until a funded deployment and wallet transaction flow
-are verified end to end.
+initialized with a custom six-decimal test mint, and initially funded with 100 mock USDC in reserve.
+A live devnet test verified payment, MagicBlock settlement, payouts, and a lottery entry.
+Devnet is now unpaused for Android testing. A second roll through the exact mobile
+client returned Spark / 0.44 vUSDC and created the next lottery entry. Expiry/refund,
+lottery winner claims, and physical wallet approval still need end-to-end verification.
 
-## Game server
+## Legacy demo server
+
+The Bun API below retains the original free cosmetic demo. The devnet machine and
+its ticket history now read and write Solana directly and do not call `/draws` or
+require this server. Existing mainnet wallet sign-in still uses its login endpoints.
 
 Use Bun 1.3 or later. Run `bun install` at the repository root. Copy `server/.env.example` to
 `server/.env` and `.env.example` to `.env` if the local files are missing.
@@ -30,7 +36,7 @@ Use Bun 1.3 or later. Run `bun install` at the repository root. Copy `server/.en
   `UPSTASH_REDIS_REST_TOKEN` to the read/write token. Restart the API after editing.
   The REST pair takes priority over an optional TCP `REDIS_URL` fallback.
   Without either configuration the game uses Postgres alone.
-- The root `.env` contains only `EXPO_PUBLIC_API_URL`. Keep secrets out of the app and the public URL.
+- App env files contain `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_SOLANA_NETWORK`. Keep secrets out of the app and the public URL.
   For local web development set `WEB_ORIGIN` in the server file to the exact Expo browser origin.
 
 Run these commands from the project root and leave the API running.
@@ -83,10 +89,86 @@ bunx expo run:android --device
 
 Use the development build for Android wallet access. Expo Go does not include
 Solana Mobile Wallet Adapter. Tap **Connect wallet** and approve the account in
-Seed Vault Wallet or another MWA wallet. The app reads the mainnet USDC and SKR balances
-on connection and when returning to the foreground. Approve the sign-in message to access
-draws and history. Disconnect in Profile to end the session. After installing the build,
+Seed Vault Wallet or another MWA wallet. The app reads balances for the configured network
+on connection and when returning to the foreground. Devnet does not require a server
+sign-in. Disconnect in Profile to end the session. After installing the build,
 use `bun run start:seeker` for JavaScript changes while connected by USB.
+
+### Wallet network
+
+Set `EXPO_PUBLIC_SOLANA_NETWORK=devnet` or `mainnet` in your app environment.
+An unset value defaults to mainnet; invalid values fail explicitly. For local testing,
+`.env.development.local` is configured with:
+
+```dotenv
+EXPO_PUBLIC_SOLANA_NETWORK=devnet
+```
+
+Devnet queries `https://api.devnet.solana.com` for the mock mint
+`6KX9DbdQrH1HYEaE7xfbf1S9ody29TxuUdjcuaN6qFr`. The balance is shown as, for
+example, `20.00 vUSDC`, with a devnet test-token label. These tokens have no real dollar
+value. SKR is hidden on devnet because no devnet SKR mint is configured.
+Mainnet queries the canonical USDC and SKR mints on the mainnet RPC. Android MWA
+authorization and Phantom mobile connection requests use the same configured network.
+Browser-wallet balance reads use the configured RPC independently of the wallet's own
+selected network; the browser flow currently signs only a login message.
+
+Fully reload the app and reconnect the wallet after changing this setting. For local
+development, edit `.env.development.local`: it takes priority over `.env`. Production
+builds can set `EXPO_PUBLIC_SOLANA_NETWORK=mainnet` in their build environment; Expo
+does not load `.env.development.local` for production builds. This setting changes
+wallet connections and balance reads; paid machine rolls are supported only on Android
+devnet. Other platforms display balances but cannot approve a paid roll yet.
+
+### Paid machine on Seeker
+
+After installing dependencies, rebuild the development app once for native crypto:
+
+```sh
+ANDROID_HOME="$HOME/Library/Android/sdk" bunx expo run:android --device
+```
+
+Fund the connected wallet with the configured devnet vUSDC mint and devnet SOL for
+ticket rent and VRF/network fees. Hold **Roll machine · 1 vUSDC**, then approve the
+transaction in the wallet. The machine displays payment confirmation, pending
+MagicBlock randomness, and payout verification before revealing the result. The
+contract transfers the return to the wallet automatically. Tickets are fetched by
+wallet from the program, and the Tickets screen links to each onchain account.
+
+Pending roll data is stored per network/program/wallet before opening the wallet.
+Android uses MWA `signAndSendTransactions`, so approval submits through the wallet.
+**Resume roll** is a normal tap and queries the saved ticket. Returning to the app
+automatically checks submitted tickets without opening another approval. If the wallet
+submitted but its response was lost, the same ticket PDA recovers the result. Failed
+or expired requests reuse the nonce for a fresh approval; that PDA prevents a second
+payment for the same roll. Never clear pending storage to retry a payment.
+
+The machine shows a spinner during confirmation/randomness, keeps transaction errors
+visible, and retries payout indexing before reporting a failure. Home keeps the larger
+interactive machine clear of history and tier rows. The white **View returns** pill
+above the roll button opens the four odds and return ranges in a modal. Tickets shows
+the selected roll's return and the latest four returns below the card navigation.
+Display ticket numbers use the round prefix and four digits from the original random
+nonce, so they stay stable across refreshes; the actual lottery entry remains separate.
+Tabs stay mounted, GL surfaces no longer remount on size changes, and the generated
+machine mesh is cached in memory. Regression tests cover wallet return,
+lost responses, background recovery, delayed indexing, and duplicate-payment prevention.
+
+Admin keys are used only by local devnet scripts, never bundled in the app:
+
+```sh
+bun run devnet:game --check
+bun run devnet:game --pause
+bun run devnet:game --unpause
+bun program/scripts/test-mobile-roll-devnet.ts
+```
+
+The mobile-client test uses the funded local test player, not the phone's wallet.
+It resumes the same saved ticket on repeated execution. For the earlier isolated
+`devnet:roll` test, pause the game first; that test temporarily unpauses and re-pauses
+within one transaction. Live app use requires an unpaused devnet game.
+
+Run `bun test src/utils/token-balances.test.ts` for network-routing and amount checks.
 
 Other useful commands:
 

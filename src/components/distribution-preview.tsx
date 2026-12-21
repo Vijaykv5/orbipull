@@ -2,21 +2,22 @@ import { StyleSheet, View } from 'react-native';
 import { AppText as Text } from './app-text';
 import { plannedTiers } from '@/data/distribution';
 import { fontFamilies } from '@/theme';
+import { solanaNetwork } from '@/utils/solana-network';
 
 export function DistributionPreview() {
   return (
     <View
       style={styles.wrap}
-      accessibilityLabel="Planned capsule odds and USDC returns. Spark 70 percent, 40 to 49 cents. Orbit 20 percent, 50 to 64 cents. Nova 8 percent, 65 to 79 cents. Eclipse 2 percent, 80 to 95 cents. Not active yet."
+      accessibilityLabel="Contract tier odds. Spark 70 percent, return 0.40 to 0.49. Orbit 20 percent, return 0.50 to 0.64. Nova 8 percent, return 0.65 to 0.79. Eclipse 2 percent, return 0.80 to 0.95. Devnet uses test vUSDC."
     >
-      <Text style={styles.caption}>PLANNED USDC RETURNS · NOT LIVE</Text>
+      <Text style={styles.caption}>{solanaNetwork.name === 'devnet' ? 'DEVNET vUSDC RETURNS · 1 vUSDC PER ROLL' : 'MAINNET PAID ROLLS NOT ENABLED'}</Text>
       <View style={styles.row}>
         {plannedTiers.map((tier) => (
           <View key={tier.name} style={styles.tier}>
             <Text style={[styles.name, { color: tier.color }]}>{tier.name}</Text>
             <Text style={styles.number}>{tier.probability}%</Text>
             <Text style={styles.range}>
-              {tier.minCents}–{tier.maxCents}¢
+              {(tier.minCents / 100).toFixed(2)}–{(tier.maxCents / 100).toFixed(2)}
             </Text>
           </View>
         ))}

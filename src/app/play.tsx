@@ -10,7 +10,7 @@ import { useGame } from '@/components/game';
 import { lotteryTheme, fontFamilies } from '@/theme';
 
 export default function DrawScreen() {
-  const { entries, total, winner, storageError, refreshHistory, wallet } = useGame();
+  const { entries, totalEntries, total, winner, storageError, refreshHistory, wallet } = useGame();
   const { timer, round } = useDraw();
   return (
     <LinearGradient
@@ -78,6 +78,7 @@ export default function DrawScreen() {
             <Text style={styles.entries}>
               {entries} {entries === 1 ? 'ticket' : 'tickets'} in this round
             </Text>
+            <Text style={styles.entries}>{totalEntries} entries across all wallets</Text>
           </View>
           {round > 0 && winner !== undefined && (
             <Text style={styles.result}>

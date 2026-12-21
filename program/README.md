@@ -1,6 +1,6 @@
 # Orbipull paid roll program (development)
 
-This Anchor program implements the proposed **paid machine roll**. Its devnet deployment is initialized with a mock token, funded with 100 mock USDC in reserve, and paused pending end-to-end verification. The existing Expo button and Bun `/draws` API still run the free cosmetic demo. They do not sign a `roll` transaction or read these onchain tickets.
+This Anchor program implements the **paid machine roll**. Its devnet deployment is initialized with a mock token and initially funded with 100 mock USDC in reserve. Live devnet rolls have verified payment, MagicBlock fulfillment, all three settlement transfers, and lottery entries. The Android machine now signs a `roll` transaction through Mobile Wallet Adapter and reads these onchain tickets. Devnet is unpaused for mobile testing. The Bun `/draws` API remains an independent free demo; the machine no longer calls it. Mainnet paid rolls are disabled.
 
 ## Rules encoded in Rust
 
@@ -56,7 +56,46 @@ If confirmation times out, check the printed signature and rerun `--check`.
 Successful setup does not validate VRF settlement or lottery claims, and does not
 connect the Expo roll button to this program. Test those flows before unpausing.
 
-### Build
+### Test a paid devnet roll
+
+After initialization, run from the repository root:
+
+```sh
+bun run devnet:roll --check
+bun run devnet:roll --simulate
+bun run devnet:roll --execute
+bun test program/scripts/roll-state.test.ts
+```
+
+The script requires the built IDL at `program/target/idl/orbipull.json`, the initialized
+game, and the local `devnet-admin.json` and `devnet-player.json` key files. It pins the
+devnet genesis hash, program, and mock mint. Default mode is `--check` and sends no
+transactions. Simulation also sends no transactions.
+
+The first execution opens the current global round if necessary, unpauses, pays for
+one roll from the test player, and re-pauses in a single atomic transaction. No
+unpaused state is left between transactions. Oracle settlement is allowed while
+paused. The script waits up to approximately two minutes for fulfillment, then
+checks the ticket, permitted tier return, exact player/reserve/owner/lottery balances,
+released reserve obligation, round pending count, and zero-based lottery entry.
+It also checks confirmed request and fulfillment transaction metadata to prove the
+1-mock-USDC debit and all three settlement transfers.
+
+Before sending, it saves the nonce, ticket, signature, and baseline balances in
+ignored `program/keys/devnet-roll.json`. Later runs resume that same roll rather than
+buying another. If sending or confirmation times out, rerun `--check` or `--execute`.
+A saved failed request requires inspection; the script will not automatically charge
+again. Preserve the journal while a request is unresolved. Concurrent activity can
+invalidate the isolated balance comparison; stop and inspect rather than interpreting
+that as a successful test. A completed execution writes the public evidence to
+`program/devnet-roll-result.json`.
+
+The live test returned Nova / 0.75 mock USDC, allocated 0.20 each to the owner and
+lottery, and added entry 0 to round 10404. The reserve ended at 99.85 mock USDC.
+This verifies one real devnet callback, not statistical odds, 24-hour expiry/refund,
+the later lottery winner/claim flow, or mobile wallet integration.
+
+### Build tools
 
 ```sh
 cargo test --manifest-path program/Cargo.toml --offline
@@ -68,7 +107,12 @@ devnet. Older tools may default to a version rejected by the cluster.
 
 The development program ID is `6JfQ21ZbYu486rf7FNA1hekPMHcnKCgAoiJGE6TQzus4`. Its generated local deployment key is in ignored `program/keys/orbipull-keypair.json`. Keep it private and backed up; use a multisig upgrade authority for any funded deployment. The program has been deployed on devnet. Use the setup commands above to inspect and initialize its test accounts. Test a complete VRF request/callback/refund cycle before unpausing. No mainnet deployment or real USDC funding has been performed.
 
-Before connecting the Expo UI, add wallet transaction signing for each platform and show the pending VRF state. The app should use the deployed program ID and game account to verify the mint, owner, lottery, vault, and odds version. The UI must only report a payout after `Ticket.status == 2` and a confirmed USDC transfer, then refresh the wallet balance. Use a stable nonce across retries and query the ticket PDA before submitting another paid transaction. The current sign-in message is **not** approval to move USDC.
+The Android UI verifies the pinned devnet program/game destinations, wallet ownership,
+price, and odds version. It requests wallet transaction signing, shows pending VRF state,
+and verifies a settled ticket plus confirmed payout transfer metadata before revealing
+the return and refreshing balances. Nonces and approved transactions persist across
+retries. iOS/browser paid signing, expiry/refund UI, and the lottery claim flow remain
+to be implemented. A wallet login message never authorizes token movement.
 
 Do not accept real deposits before an independent security review, devnet end-to-end testing, and a tested recovery procedure. Review availability in each intended market before launch.
 

@@ -1,4 +1,4 @@
-import { useDraws } from '@/hooks/use-draws';
+import { usePaidDraws } from '@/hooks/use-paid-draws';
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, View } from 'react-native';
@@ -6,7 +6,7 @@ import { useWallet } from '@/hooks/use-wallet';
 
 function useGameState() {
   const wallet = useWallet();
-  const draws = useDraws(wallet.address, wallet.token, wallet.expire);
+  const draws = usePaidDraws(wallet);
   const effect = useRef<AudioPlayer | null>(null);
   const audio = useRef<AudioPlayer | null>(null);
   const [muted, setMuted] = useState(false);

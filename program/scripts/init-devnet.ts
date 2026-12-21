@@ -214,7 +214,14 @@ async function main() {
   throw new Error('Confirmation timed out. Rerun --check before retrying --execute. Signature: ' + signature);
 }
 
-main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : 'Devnet setup failed');
-  process.exitCode = 1;
-});
+export {
+  RPC, GENESIS, PROGRAM, MINT, ADMIN, TOKEN, SYSTEM, LOADER,
+  root, rpc, read, discriminator, readonly, writable, signerMeta, signer, associated,
+};
+
+if (import.meta.main) {
+  main().catch((error: unknown) => {
+    console.error(error instanceof Error ? error.message : 'Devnet setup failed');
+    process.exitCode = 1;
+  });
+}

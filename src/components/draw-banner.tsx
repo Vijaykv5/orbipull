@@ -9,15 +9,14 @@ import { FlipClock } from './flip-clock';
 
 import { period } from '../../shared/game';
 export function useDraw() {
-  const { drawStart, offset } = useGame();
+  const { drawStart, offset, round } = useGame();
   const [clock, setNow] = useState(Date.now);
   const now = clock + offset;
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
-  const round = drawStart ? Math.max(0, Math.floor((now - drawStart) / period)) : 0;
-  const start = drawStart + round * period;
+  const start = drawStart;
   const remaining = Math.max(0, Math.ceil((start + period - now) / 1000));
   const timer = drawStart
     ? [Math.floor(remaining / 3600), Math.floor(remaining / 60) % 60, remaining % 60]

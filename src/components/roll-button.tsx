@@ -10,7 +10,7 @@ const Outline = Animated.createAnimatedComponent(Rect);
 const holdSeconds = 1.2;
 
 export function RollButton({ again, onRoll }: { again: boolean; onRoll: () => void }) {
-  const { wallet } = useGame();
+  const { wallet, hasPendingRoll, rollDisabled } = useGame();
   const [fill] = useState(() => new Animated.Value(0));
   const [width, setWidth] = useState(0);
   const [holding, setHolding] = useState(false);
@@ -69,12 +69,15 @@ export function RollButton({ again, onRoll }: { again: boolean; onRoll: () => vo
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={again ? 'Roll again, $1' : 'Roll Machine, $1'}
-      accessibilityHint={`Hold for ${holdSeconds} seconds. Demo only, no charge.`}
-      onPressIn={begin}
+      disabled={!!rollDisabled && !hasPendingRoll}
+      accessibilityLabel={hasPendingRoll ? 'Resume your paid roll' : rollDisabled || 'Roll Machine, 1 vUSDC'}
+      accessibilityHint={hasPendingRoll ? 'Checks the saved roll without another payment.' : `Hold for ${holdSeconds} seconds, then approve payment of 1 vUSDC plus devnet SOL fees in your wallet.`}
+      onPress={hasPendingRoll ? onRoll : undefined}
+      onPressIn={hasPendingRoll ? undefined : begin}
       {...(Platform.OS === 'web' ? { delayPressIn: 0 } : {})}
       delayLongPress={holdSeconds * 1000}
       onLongPress={() => {
+        if (hasPendingRoll) return;
         if (!active.current) return;
         active.current = false;
         onRoll();
@@ -99,7 +102,7 @@ export function RollButton({ again, onRoll }: { again: boolean; onRoll: () => vo
           adjustsFontSizeToFit
           style={[styles.label, { fontSize: again ? 12 : 16 }]}
         >
-          {holding ? 'KEEP HOLDING' : again ? 'ROLL AGAIN  ·  $1' : 'ROLL MACHINE  ·  $1'}
+          {holding ? 'KEEP HOLDING' : hasPendingRoll ? 'RESUME ROLL' : rollDisabled || (again ? 'ROLL AGAIN · 1 vUSDC' : 'ROLL MACHINE · 1 vUSDC')}
         </Text>
       </LinearGradient>
       {width > 68 && (

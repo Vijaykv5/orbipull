@@ -7,7 +7,10 @@ const blue = 0,
   recess = 2,
   led = 3;
 
+let cachedGeometry: { vertices: Float32Array; indices: Uint16Array; solidCount: number } | undefined;
+
 export function machineGeometry() {
+  if (cachedGeometry) return cachedGeometry;
   const vertices: number[] = [];
   const indices: number[] = [];
   function grid(
@@ -289,5 +292,6 @@ export function machineGeometry() {
       y = Math.sin(b);
     return [1.11 * x, 0.85 + 1.11 * y, 1.11 * z, x, y, z];
   });
-  return { vertices: new Float32Array(vertices), indices: new Uint16Array(indices), solidCount };
+  cachedGeometry = { vertices: new Float32Array(vertices), indices: new Uint16Array(indices), solidCount };
+  return cachedGeometry;
 }

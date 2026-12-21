@@ -2,12 +2,15 @@ import { prizes } from '../../shared/game';
 import { MachineView } from './machine-view';
 import { useGame } from './game';
 import * as Haptics from 'expo-haptics';
-import { useEffect, useState } from 'react';
-import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import Svg, { Path, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 import { AppText as Text } from './app-text';
 import { CloseButton, RollButton } from './roll-button';
+import { plannedTiers } from '@/data/distribution';
+import type { RollResult } from '@/hooks/use-paid-draws';
+import { ReturnsInfo } from './returns-info';
 
 const machine = require('@/assets/images/gacha.png');
 const capsules = [
@@ -35,7 +38,8 @@ const capsules = [
     light: '#b7caff',
     dark: '#504dd6',
   },
-];
+  { x: 642, y: 443, radius: 81, light: '#ffe18a', dark: '#b56b14', ...prizes[0] },
+].map((capsule, index) => ({ ...capsule, prize: plannedTiers[index].name }));
 
 function Jewel({ index, size }: { index: number; size: number }) {
   const { light, dark } = capsules[index];
@@ -67,12 +71,14 @@ export function GachaMachine({
   onRoll,
 }: {
   height: number;
-  onRoll: () => Promise<number | undefined>;
+  onRoll: () => Promise<RollResult | undefined>;
 }) {
   const [phase, setPhase] = useState<'idle' | 'saving' | 'rolling' | 'result'>('idle');
   const [index, setIndex] = useState(0);
+  const [returnLabel, setReturnLabel] = useState('');
   const [time] = useState(() => new Animated.Value(0));
-  const { soundRoll, wallet } = useGame();
+  const { soundRoll, wallet, rollStatus, lastRollResult } = useGame();
+  const revealed = useRef('');
   const reduced = useReducedMotion();
   const capsule = capsules[index];
   const size = height * 0.46;
@@ -88,23 +94,33 @@ export function GachaMachine({
       setPhase('idle');
       return;
     }
-    setIndex(next);
-    setPhase('rolling');
-    time.setValue(0);
-    soundRoll();
-    void Haptics.selectionAsync().catch(() => {});
-    Animated.timing(time, {
-      toValue: 1,
-      duration: reduced ? 0 : 1850,
-      easing: Easing.linear,
-      useNativeDriver: true,
-    }).start(({ finished }) => {
-      if (!finished) return;
-
-      setPhase('result');
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    });
   }
+  useEffect(() => {
+    if (!lastRollResult) return;
+    const revealKey = lastRollResult.ticket + ':' + lastRollResult.revealId;
+    if (revealed.current === revealKey) return;
+    const timer = setTimeout(() => {
+      revealed.current = revealKey;
+      setIndex(lastRollResult.tier);
+      setReturnLabel(lastRollResult.returnLabel);
+      setPhase('rolling');
+      time.setValue(0);
+      soundRoll();
+      void Haptics.selectionAsync().catch(() => {});
+      Animated.timing(time, {
+        toValue: 1,
+        duration: reduced ? 0 : 1850,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (!finished) return;
+
+        setPhase('result');
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [lastRollResult, reduced, soundRoll, time]);
   const track = (inputRange: number[], outputRange: number[]) =>
     time.interpolate({ inputRange, outputRange, extrapolate: 'clamp' });
   return (
@@ -247,12 +263,19 @@ export function GachaMachine({
               <Text accessibilityLiveRegion="polite" style={styles.name}>
                 {capsule.prize}
               </Text>
+              <Text style={styles.return}>{returnLabel} returned</Text>
             </Animated.View>
           </Animated.View>
         )}
       </View>
-      <View style={{ width: '100%', height: 68, alignItems: 'center' }}>
-        {phase === 'saving' && <Text style={styles.caption}>Drawing…</Text>}
+      <View style={{ width: '100%', height: 116, alignItems: 'center', justifyContent: 'flex-end', gap: 12 }}>
+        <ReturnsInfo />
+        {phase === 'saving' && (
+          <View style={{ alignItems: 'center', gap: 8 }}>
+            <ActivityIndicator size="small" color="#a2daff" />
+            <Text accessibilityLiveRegion="polite" style={styles.progress}>{rollStatus || 'Checking your roll…'}</Text>
+          </View>
+        )}
         {(phase === 'idle' || result) && (
           <>
             <View style={styles.row}>
@@ -277,4 +300,6 @@ const styles = StyleSheet.create({
   },
   caption: { color: '#a2daff', fontSize: 13, letterSpacing: 3, fontWeight: '800' },
   name: { fontWeight: '900', color: 'white', fontSize: 23 },
+  return: { color: '#d4e9ff', fontSize: 14, marginTop: 5, fontWeight: '700' },
+  progress: { color: '#a2daff', fontSize: 13, textAlign: 'center', paddingHorizontal: 12 },
 });

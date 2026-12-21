@@ -9,7 +9,6 @@ import Svg, { Defs, RadialGradient, Stop, Ellipse } from 'react-native-svg';
 import { useGame } from '@/components/game';
 import { GachaMachine } from '@/components/gacha-machine';
 import { GameHeader } from '@/components/game-header';
-import { DistributionPreview } from '@/components/distribution-preview';
 import { lotteryTheme } from '@/theme';
 
 export default function HomeScreen() {
@@ -34,14 +33,13 @@ export default function HomeScreen() {
         </Svg>
         <GameHeader />
         <DrawBanner />
-        <DistributionPreview />
         {!!(wallet.error || storageError) && (
           <Text style={styles.error}>{wallet.error || storageError}</Text>
         )}
         <View
           style={styles.stage}
           onLayout={({ nativeEvent: { layout } }) =>
-            setHeight(Math.max(0, Math.min(layout.width * 1.04, (layout.height - 120) * 0.89, 430)))
+            setHeight(Math.max(0, Math.round(Math.min(layout.width * 1.24, (layout.height - 150) * 0.98, 520))))
           }
         >
           {height > 0 && <GachaMachine key={wallet.address} height={height} onRoll={record} />}

@@ -5,6 +5,7 @@ import { Image, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useGame } from '@/components/game';
 import { fontFamilies, lotteryTheme } from '@/theme';
+import { solanaNetwork } from '@/utils/solana-network';
 
 export default function Profile() {
   const { wallet, total, muted, toggleMusic } = useGame();
@@ -12,10 +13,15 @@ export default function Profile() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: lotteryTheme.screen }}>
       <ScrollView contentContainerStyle={styles.panel}>
         <Text style={styles.title}>My Profile</Text>
+        <Text style={styles.detail}>
+          {solanaNetwork.name === 'devnet' ? 'Devnet · vUSDC test tokens' : 'Mainnet · USDC and SKR'}
+        </Text>
         <Image source={require('../../assets/images/seeker-avatar-v2.png')} style={styles.avatar} />
         {wallet.address ? <WalletBalances /> : <Text style={styles.title}>Guest</Text>}
         <Text selectable style={styles.detail}>
-          {wallet.address || 'Connect your wallet to view mainnet USDC and SKR.'}
+          {wallet.address || (solanaNetwork.name === 'devnet'
+            ? 'Connect your wallet to view devnet vUSDC.'
+            : 'Connect your wallet to view mainnet USDC and SKR.')}
         </Text>
         {!!wallet.address && (
           <Pressable accessibilityRole="button" onPress={wallet.refresh}>
