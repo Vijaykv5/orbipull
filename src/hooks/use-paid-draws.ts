@@ -117,7 +117,8 @@ export function usePaidDraws(wallet: Wallet) {
       const value = { tier: outcome.ticket.tier, returnLabel: label(outcome.ticket.payout), ticket: outcome.ticket.address, signature: outcome.signature, revealId: Date.now() };
       setPendingOwner('');
       setError('');
-      setResult({ owner: address, value });
+      // Recovery refreshes funds and history silently; a connection is not a new roll.
+      if (allowApproval) setResult({ owner: address, value });
       walletRef.current.refresh();
       void refreshHistory();
       return value;

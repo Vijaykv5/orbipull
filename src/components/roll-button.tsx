@@ -80,8 +80,8 @@ function RollButtonControl({ again, onRoll }: { again: boolean; onRoll: () => vo
     <Pressable
       accessibilityRole="button"
       disabled={!!rollDisabled && !hasPendingRoll}
-      accessibilityLabel={hasPendingRoll ? 'Resume your paid roll' : rollDisabled || (again ? 'Roll again, 1 USDC' : 'Roll Machine, 1 USDC')}
-      accessibilityHint={hasPendingRoll ? 'Checks the saved roll without another payment.' : `Hold for ${holdSeconds} seconds, then approve payment of 1 USDC plus SOL fees in your wallet.`}
+      accessibilityLabel={!hasPendingRoll && rollDisabled ? rollDisabled : again ? 'Roll again, 1 USDC' : 'Roll, 1 USDC'}
+      accessibilityHint={hasPendingRoll ? 'Continues your saved roll. A payment already submitted will not be charged again.' : `Hold for ${holdSeconds} seconds, then approve payment of 1 USDC plus SOL fees in your wallet.`}
       onPress={hasPendingRoll ? onRoll : undefined}
       onPressIn={hasPendingRoll ? undefined : begin}
       {...(Platform.OS === 'web' ? { delayPressIn: 0 } : {})}
@@ -113,7 +113,7 @@ function RollButtonControl({ again, onRoll }: { again: boolean; onRoll: () => vo
           </Svg>
         ) : (
           <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.label, { fontSize: 16 }]}>
-            {holding ? 'KEEP HOLDING' : hasPendingRoll ? 'RESUME ROLL' : rollDisabled || 'ROLL MACHINE · 1 USDC'}
+            {holding ? 'KEEP HOLDING' : !hasPendingRoll && rollDisabled ? rollDisabled : 'ROLL · 1 USDC'}
           </Text>
         )}
       </LinearGradient>

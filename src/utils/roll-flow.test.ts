@@ -102,12 +102,14 @@ test('foreground recovery never opens wallet approval for an unsigned request', 
   expect(s.stats().saved?.nonce).toBe('99');
 });
 
-test('signed submitted roll resumes without signing a second transaction', async () => {
+test('background recovery refreshes a settled roll without signing or starting a new reveal', async () => {
   const s = scenario();
   s.save({ ...s.prepared, signature: 'request-signature', walletSubmitted: true });
   s.ticket(s.settled);
   expect(await executePaidRoll({ ...s.options, allowApproval: false }, s.client)).toMatchObject({ ticket: s.settled });
   expect(s.stats().sends).toBe(0);
+  expect(s.stages).toEqual([]);
+  expect(s.stats()).toMatchObject({ proofs: 1, clears: 1, saved: undefined });
 });
 
 test('delayed payout indexing retries the proof and preserves the purchase', async () => {

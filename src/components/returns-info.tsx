@@ -6,6 +6,14 @@ import { RewardCapsule } from './reward-capsule';
 import { plannedTiers } from '@/data/distribution';
 import { useReducedMotion } from '@/hooks/use-reduced-motion';
 
+// Presentation-only preview: do not use these labels to validate or calculate payouts.
+const previewRanges = {
+  Spark: '0.30–0.69',
+  Orbit: '0.70–1.50',
+  Nova: '1.50–3.00',
+  Eclipse: '3.00–10.00',
+} as const;
+
 export function ReturnsInfo() {
   const [visible, setVisible] = useState(false);
   const reduced = useReducedMotion();
@@ -22,7 +30,7 @@ export function ReturnsInfo() {
             <View style={styles.handle} />
             <View style={styles.heading}>
               <View style={{ flex: 1, gap: 9 }}>
-                <Text style={styles.eyebrow}>ONE ROLL · 1 USDC</Text>
+                <Text style={styles.eyebrow}>REWARD RANGE PREVIEW</Text>
                 <Text accessibilityRole="header" style={styles.title}>Four reward tiers.</Text>
               </View>
               <Pressable accessibilityRole="button" accessibilityLabel="Close reward tiers" onPress={close} style={styles.close}><Text style={styles.closeText}>×</Text></Pressable>
@@ -33,12 +41,12 @@ export function ReturnsInfo() {
                   <View key={tier.name} style={styles.tier}>
                     <RewardCapsule tier={index} />
                     <Text style={styles.name}>{tier.name}</Text>
-                    <Text numberOfLines={1} adjustsFontSizeToFit style={styles.amount}>{(tier.minCents / 100).toFixed(2)}–{(tier.maxCents / 100).toFixed(2)} USDC</Text>
+                    <Text numberOfLines={1} adjustsFontSizeToFit style={styles.amount}>{previewRanges[tier.name]} USDC</Text>
                     <View style={styles.oddsBadge}><Text style={styles.odds}>{tier.probability}% chance</Text></View>
                   </View>
                 ))}
               </View>
-              <View style={styles.footer}><Text style={styles.note}>Your return lands straight in your wallet.</Text></View>
+              <View style={styles.footer}><Text style={styles.note}>Preview ranges only. Live payouts follow the current contract.</Text></View>
             </ScrollView>
           </SafeAreaView>
         </View>

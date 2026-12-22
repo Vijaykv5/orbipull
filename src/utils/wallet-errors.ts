@@ -1,11 +1,12 @@
 /** MWA exposes both protocol codes and legacy Android exception strings. */
 export function isWalletCancellation(cause: unknown): boolean {
   if (!cause || typeof cause !== 'object') return false;
-  const error = cause as { code?: string | number; message?: string };
+  const error = cause as { code?: string | number; message?: string; name?: string };
   return error.code === 4001 || error.code === '4001' ||
     error.code === -1 || error.code === -3 || error.code === '-1' || error.code === '-3' ||
     error.code === 'ERROR_AUTHORIZATION_FAILED' || error.code === 'ERROR_NOT_SIGNED' ||
     error.code === 'ERROR_ASSOCIATION_CANCELLED' ||
+    /\bcancellation[\s_]*exception\b/i.test(`${error.name ?? ''} ${error.code ?? ''} ${error.message ?? ''}`) ||
     /(?:user (?:cancelled|canceled|rejected|declined)|(?:cancelled|canceled|rejected|declined) by (?:the )?user|local association cancelled|authorization request (?:cancelled|canceled|declined))/i.test(`${error.code ?? ''} ${error.message ?? ''}`);
 }
 

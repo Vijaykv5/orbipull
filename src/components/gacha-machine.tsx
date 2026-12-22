@@ -24,7 +24,8 @@ export function GachaMachine({ height, onRoll }: {
   const { soundRoll, wallet, rollStatus, rollMotion, lastRollResult } = useGame();
   const playSound = useRef(soundRoll);
   useEffect(() => { playSound.current = soundRoll; }, [soundRoll]);
-  const revealed = useRef('');
+  // A mounted machine must not replay a result left over from an earlier connection.
+  const revealed = useRef(lastRollResult ? lastRollResult.ticket + ':' + lastRollResult.revealId : '');
   const reduced = useReducedMotion();
   const size = Math.min(height * 0.6, 270);
   const processing = phase === 'saving' || (!!rollStatus && phase === 'idle');
@@ -36,6 +37,10 @@ export function GachaMachine({ height, onRoll }: {
     return () => listener.remove();
   }, []);
   useEffect(() => () => time.stopAnimation(), [time]);
+  // Keep visibility on the same native animation channel when returning from a reveal.
+  useEffect(() => {
+    if (phase === 'idle') time.setValue(0);
+  }, [phase, time]);
   useEffect(() => {
     waiting.setValue(0);
     if (!processing || reduced || !active) return;
@@ -56,9 +61,25 @@ export function GachaMachine({ height, onRoll }: {
     return () => { cancelled = true; animation.stop(); };
   }, [processing, phase, reduced, zoom]);
 
+  function resetPresentation() {
+    time.stopAnimation();
+    time.setValue(0);
+    zoom.stopAnimation();
+    zoom.setValue(0);
+    waiting.stopAnimation();
+    waiting.setValue(0);
+    setZoomed(false);
+  }
+  function closeResult() {
+    resetPresentation();
+    setReward(undefined);
+    setPhase('idle');
+  }
+
   async function roll() {
     if (!wallet.address || processing || phase === 'rolling') return;
-    setZoomed(false);
+    resetPresentation();
+    setReward(undefined);
     setPhase('saving');
     const next = await onRoll();
     if (next === undefined) setPhase('idle');
@@ -89,7 +110,7 @@ export function GachaMachine({ height, onRoll }: {
   return (
     <>
       <View style={{ height, width: '100%', alignItems: 'center', justifyContent: 'center' }}>
-        <Animated.View style={{ width: '100%', opacity: showing ? track([0, 0.4, 0.78, 1], [1, 1, 0, 0]) : 1, transform: [
+        <Animated.View style={{ width: '100%', opacity: track([0, 0.4, 0.78, 1], [1, 1, 0, 0]), transform: [
           { scale: zoom.interpolate({ inputRange: [0, 1], outputRange: [1, 1.16] }) },
           { rotate: waiting.interpolate({ inputRange: [0, 0.25, 0.5, 0.75, 1], outputRange: ['0deg', '-1.5deg', '0deg', '1.5deg', '0deg'] }) },
           { translateY: waiting.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -4, 0] }) },
@@ -137,7 +158,7 @@ export function GachaMachine({ height, onRoll }: {
       <View style={styles.footer}>
         {((phase === 'idle' && !processing) || phase === 'result') && (
           <View style={styles.row}>
-            {phase === 'result' && <CloseButton onPress={() => setPhase('idle')} />}
+            {phase === 'result' && <CloseButton onPress={closeResult} />}
             <RollButton again={phase === 'result'} onRoll={roll} />
           </View>
         )}

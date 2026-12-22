@@ -7,6 +7,10 @@ test('dismissed wallet choosers and declined authorization/signing remain silent
     { code: 'ERROR_ASSOCIATION_CANCELLED' }, { code: 4001 }, { code: '4001' },
     { code: -1, message: 'Authorization request declined' }, { code: -3 },
     new Error('User rejected the request'),
+    new Error('java.util.concurrent.CancellationException'),
+    new Error('Cancellation exception'),
+    { code: 'java.util.concurrent.CancellationException' },
+    { name: 'CancellationException', message: '' },
   ]) {
     expect(isWalletCancellation(error)).toBe(true);
     expect(walletConnectionError(error)).toBe('');

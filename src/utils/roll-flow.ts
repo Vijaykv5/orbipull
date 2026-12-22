@@ -32,7 +32,9 @@ type Options = {
 
 /** Resume the same ticket across wallet cancellation, lost responses, and RPC delays. */
 export async function executePaidRoll(options: Options, client: Client = chain) {
-  const { player, progress } = options;
+  const { player } = options;
+  // Automatic recovery should not start a new machine presentation on connection.
+  const progress = options.allowApproval ? options.progress : () => {};
   let pending = await options.load();
   if (!pending) {
     const unresolved = (await client.history(player)).find((t) => t.status === 1);
